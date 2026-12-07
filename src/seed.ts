@@ -7,10 +7,14 @@ import type {
   HistoryEntry,
   Lead,
   LineItem,
+  Product,
+  ProductCategory,
   RepairStatus,
+  Sale,
   SalesRep,
   Settings,
   Stage,
+  StockMove,
   Submission,
   Technician,
   WLocation,
@@ -38,6 +42,8 @@ export function defaultSettings(): Settings {
     waitingDays: 8,
     firstCallHours: 24,
     role: 'Manager',
+    actingRepId: 'rep_maya',
+    actingTechId: 'tech_machine',
   };
 }
 
@@ -53,7 +59,41 @@ export function defaultReps(): SalesRep[] {
 export function defaultTechnicians(): Technician[] {
   return [
     { id: 'tech_machine', name: 'Georges Abi Nader', phone: '+961 3 771 604', equipmentType: 'Machine', color: '#f5c05a' },
-    { id: 'tech_iron', name: 'Hassan Mansour', phone: '+961 70 118 352', equipmentType: 'Iron', color: '#54d1d6' },
+    { id: 'tech_iron', name: 'Hassan Mansour', phone: '+961 70 118 352', equipmentType: 'Iron', color: '#f48fb1' },
+  ];
+}
+
+/** Products Librex sells, plus the spare parts the workshop uses. Stock figures are the current ones. */
+export function defaultProducts(): Product[] {
+  const p = (id: string, sku: string, name: string, category: ProductCategory, price: number, cost: number, stock: number, reorderLevel: number, shelf: string, description: string): Product => ({
+    id,
+    sku,
+    name,
+    category,
+    price,
+    cost,
+    stock,
+    reorderLevel,
+    shelf,
+    description,
+    active: true,
+  });
+  return [
+    p('p_pro_s2', 'RT-M-PS2', 'Retalo Pro S2', 'Machine', 2400, 1450, 6, 3, 'S1', 'Flagship Retalo cleaning system with the full attachment set.'),
+    p('p_pro_s1', 'RT-M-PS1', 'Retalo Pro S1', 'Machine', 1900, 1150, 4, 2, 'S1', 'Previous-generation Pro system, same motor platform.'),
+    p('p_home', 'RT-M-HOM', 'Retalo Home', 'Machine', 1350, 820, 2, 3, 'S2', 'Compact system for apartments.'),
+    p('p_x2', 'RT-I-SX2', 'Retalo Steam X2', 'Iron', 420, 240, 9, 4, 'S3', 'Steam iron with pressurised boiler.'),
+    p('p_x1', 'RT-I-SX1', 'Retalo Steam X1', 'Iron', 320, 180, 12, 4, 'S3', 'Everyday steam iron.'),
+    p('p_press', 'RT-I-P300', 'Retalo Press 300', 'Iron', 540, 310, 0, 2, 'S4', 'Ironing press for linens.'),
+    p('p_hepa', 'RT-A-HEPA', 'HEPA filter cartridge', 'Accessory', 45, 18, 34, 12, 'S5', 'Replacement filter, fits every Retalo machine.'),
+    p('p_brush', 'RT-A-BRSH', 'Upholstery brush set', 'Accessory', 60, 24, 15, 6, 'S5', 'Three brushes for sofas, mattresses and curtains.'),
+    p('p_hose', 'RT-A-HOSE', 'Flexible hose 2 m', 'Accessory', 85, 38, 5, 5, 'S6', 'Replacement hose with swivel handle.'),
+    p('p_aroma', 'RT-C-AROM', 'Aroma pack (4 scents)', 'Consumable', 18, 6, 48, 20, 'S7', 'Fragrance drops for the water basin.'),
+    p('p_descale', 'RT-C-DESC', 'Descaler 500 ml', 'Consumable', 12, 4, 7, 15, 'S7', 'Descaling liquid for irons and boilers.'),
+    p('p_sp_brush', 'SP-M-CBR', 'Motor carbon brush set', 'Spare part', 38, 14, 11, 6, 'P1', 'Workshop spare part for Retalo machines.'),
+    p('p_sp_belt', 'SP-M-BLT', 'Drive belt and gasket', 'Spare part', 22, 8, 3, 5, 'P1', 'Workshop spare part for Retalo machines.'),
+    p('p_sp_thermo', 'SP-I-THR', 'Thermostat assembly', 'Spare part', 18, 7, 9, 4, 'P2', 'Workshop spare part for Retalo irons.'),
+    p('p_sp_seal', 'SP-I-SEL', 'Steam valve seal kit', 'Spare part', 9, 3, 22, 8, 'P2', 'Workshop spare part for Retalo irons.'),
   ];
 }
 
@@ -82,8 +122,12 @@ export function emptyData(): Data {
     workOrders: [],
     locations: defaultLocations().map((l) => ({ ...l, state: 'available', note: '' })),
     activity: [],
+    products: [],
+    stockMoves: [],
+    sales: [],
     settings: defaultSettings(),
     woCounter: 1000,
+    saleCounter: 2000,
     rrIndex: 0,
   };
 }
@@ -108,7 +152,7 @@ export function seed(): Data {
     { id: 'ev_2', name: 'Retalo showcase dinner — Achrafieh', date: evAt(12), location: 'Achrafieh, Beirut', host: 'Samar Tannous' },
     { id: 'ev_3', name: 'Family dinner — Zahle', date: evAt(6), location: 'Zahle', host: 'Lina Chahine' },
     { id: 'ev_4', name: 'Hosted dinner — Byblos', date: evAt(2), location: 'Byblos', host: 'Nour El Hage' },
-    { id: 'ev_5', name: 'Showroom evening — Dbayeh', date: evAt(-4), location: 'Librax showroom, Dbayeh', host: 'Librax team' },
+    { id: 'ev_5', name: 'Showroom evening — Dbayeh', date: evAt(-4), location: 'Librex showroom, Dbayeh', host: 'Librex team' },
   ];
 
   /* ---------------- leads ---------------- */
@@ -394,6 +438,78 @@ export function seed(): Data {
     return wo;
   });
 
+  /* ---------------- inventory and sales ---------------- */
+  const products = defaultProducts();
+  const prod = (pid: string) => products.find((x) => x.id === pid)!;
+  const sales: Sale[] = [];
+  const stockMoves: StockMove[] = [];
+  const outgoing: Record<string, number> = {};
+  let saleNo = 2030;
+  const sell = (atMs: number, customerName: string, customerPhone: string, items: [string, number][], repIdx: number, leadId: string | null, payment: string) => {
+    const rep = reps[repIdx];
+    const sale: Sale = {
+      id: `S-${++saleNo}`,
+      at: iso(atMs),
+      customerName,
+      customerPhone,
+      items: items.map(([pid, qty]) => ({ productId: pid, name: prod(pid).name, qty, unitPrice: prod(pid).price })),
+      total: items.reduce((a, [pid, qty]) => a + prod(pid).price * qty, 0),
+      repId: rep.id,
+      leadId,
+      payment,
+      note: '',
+    };
+    sales.push(sale);
+    items.forEach(([pid, qty]) => {
+      outgoing[pid] = (outgoing[pid] ?? 0) + qty;
+      stockMoves.push({ id: id('mv'), at: sale.at, productId: pid, type: 'Sold', qty: -qty, note: `Sale ${sale.id} to ${customerName}`, by: rep.name, ref: { kind: 'sale', id: sale.id } });
+    });
+    activity.push({ id: id('act'), at: sale.at, area: 'inventory', text: `Sale ${sale.id} — ${sale.items.map((i) => `${i.qty} × ${i.name}`).join(', ')} to ${customerName}`, ref: { kind: 'sale', id: sale.id } });
+    return sale;
+  };
+  // every Deal Won lead bought a Retalo machine
+  const wonProducts = ['p_pro_s2', 'p_pro_s2', 'p_home'];
+  leads
+    .filter((l) => l.stage === 'Deal Won')
+    .forEach((l, k) => {
+      const pid = wonProducts[k % wonProducts.length];
+      const s = sell(new Date(l.stageChangedAt).getTime(), l.name, l.phone, k === 1 ? [[pid, 1], ['p_aroma', 2]] : [[pid, 1]], reps.findIndex((r) => r.id === l.repId), l.id, k === 0 ? 'Installments' : 'Bank transfer');
+      l.outcomeReason = `Purchased ${prod(pid).name} — sale ${s.id}.`;
+      l.timeline.push({ id: id('tl'), at: s.at, text: `Sale ${s.id} recorded — ${prod(pid).name}`, kind: 'system' });
+    });
+  // showroom and accessory sales
+  const walkIns: [number, string, [string, number][], number, string][] = [
+    [0.15, 'Maroun Khairallah', [['p_x2', 1], ['p_descale', 1]], 0, 'Card'],
+    [1.1, 'Sylvie Geha', [['p_hepa', 2], ['p_aroma', 1]], 1, 'Cash'],
+    [1.3, 'Rami Boutros', [['p_x1', 1]], 2, 'Card'],
+    [2.5, 'Tania Mrad', [['p_brush', 1], ['p_hepa', 1]], 3, 'Cash'],
+    [3.2, 'Ghassan Saab', [['p_pro_s1', 1]], 0, 'Bank transfer'],
+    [4.4, 'Hoda Najjar', [['p_aroma', 3]], 1, 'Cash'],
+    [6.1, 'Wadih Sfeir', [['p_x1', 2]], 2, 'Card'],
+    [8.3, 'Nayla Hanna', [['p_hose', 1], ['p_hepa', 1]], 3, 'Cash'],
+    [10.5, 'Carlos Yammine', [['p_press', 1]], 0, 'Card'],
+  ];
+  walkIns.forEach(([d, cust, items, repIdx, payment], k) => sell(now - d * DAY, cust, `+961 ${prefixes[k % prefixes.length]} ${200 + ((k * 173) % 700)} ${100 + ((k * 311) % 900)}`, items, repIdx, null, payment));
+  // spare parts taken for the two repairs completed today
+  const used: [string, string, string][] = [
+    ['LBX-1044', 'p_sp_brush', technicians[0].name],
+    ['LBX-1044', 'p_sp_belt', technicians[0].name],
+    ['LBX-1045', 'p_sp_thermo', technicians[1].name],
+    ['LBX-1045', 'p_sp_seal', technicians[1].name],
+  ];
+  used.forEach(([woId, pid, by]) => {
+    const wo = workOrders.find((w) => w.id === woId);
+    outgoing[pid] = (outgoing[pid] ?? 0) + 1;
+    stockMoves.push({ id: id('mv'), at: wo?.completedAt ?? iso(now - 3 * HOUR), productId: pid, type: 'Used in repair', qty: -1, note: `Used on ${woId}`, by, ref: { kind: 'wo', id: woId } });
+  });
+  // opening stock, so the movement history adds up to the current figures
+  products.forEach((p) => {
+    const opening = p.stock + (outgoing[p.id] ?? 0);
+    if (opening > 0) stockMoves.push({ id: id('mv'), at: iso(now - 30 * DAY), productId: p.id, type: 'Received', qty: opening, note: 'Opening stock', by: MANAGER });
+  });
+  sales.sort((a, b) => b.at.localeCompare(a.at));
+  stockMoves.sort((a, b) => b.at.localeCompare(a.at));
+
   activity.sort((a, b) => b.at.localeCompare(a.at));
 
   return {
@@ -404,9 +520,13 @@ export function seed(): Data {
     leads,
     workOrders,
     locations: defaultLocations(),
-    activity: activity.slice(0, 80),
+    activity: activity.slice(0, 90),
+    products,
+    stockMoves,
+    sales,
     settings: defaultSettings(),
     woCounter: 1059,
+    saleCounter: saleNo,
     rrIndex: 0,
   };
 }

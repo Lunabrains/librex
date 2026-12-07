@@ -29,7 +29,7 @@ export const OPEN_REPAIR: RepairStatus[] = [
   'In Progress',
 ];
 
-export type Tone = 'neutral' | 'blue' | 'violet' | 'amber' | 'green' | 'red' | 'accent' | 'teal';
+export type Tone = 'neutral' | 'blue' | 'violet' | 'amber' | 'green' | 'red' | 'accent' | 'pink';
 
 export const stageTone: Record<Stage, Tone> = {
   'New Lead': 'blue',
@@ -47,14 +47,14 @@ export const giftTone: Record<GiftStatus, Tone> = {
 export const statusTone: Record<RepairStatus, Tone> = {
   Received: 'blue',
   'Waiting for Assessment': 'violet',
-  'Assessment Complete': 'teal',
+  'Assessment Complete': 'pink',
   'Awaiting Customer Approval': 'amber',
   Approved: 'green',
   Rejected: 'red',
   Queued: 'neutral',
   'In Progress': 'accent',
   'Repair Complete': 'green',
-  'Ready for Pickup': 'teal',
+  'Ready for Pickup': 'pink',
   'Picked Up': 'neutral',
 };
 export const toneColor: Record<Tone, string> = {
@@ -64,8 +64,8 @@ export const toneColor: Record<Tone, string> = {
   amber: '#f5c05a',
   green: '#5bd6a0',
   red: '#ff6b6b',
-  accent: '#ff6a3d',
-  teal: '#54d1d6',
+  accent: '#4fd8e8',
+  pink: '#f48fb1',
 };
 
 export const DAY = 86_400_000;
@@ -168,6 +168,12 @@ export function money(usd: number | null | undefined, s: Settings) {
   const sym = s.currency === 'EUR' ? '€' : '$';
   return `${sym}${v.toLocaleString('en-US', { minimumFractionDigits: Number.isInteger(v) ? 0 : 2, maximumFractionDigits: 2 })}`;
 }
+
+/* ---------- inventory ---------- */
+export const PRODUCT_CATEGORIES = ['Machine', 'Iron', 'Accessory', 'Consumable', 'Spare part'] as const;
+export const isLowStock = (p: { stock: number; reorderLevel: number; active: boolean }) => p.active && p.stock <= p.reorderLevel;
+export const stockTone = (p: { stock: number; reorderLevel: number }): Tone => (p.stock <= 0 ? 'red' : p.stock <= p.reorderLevel ? 'amber' : 'green');
+export const stockLabel = (p: { stock: number; reorderLevel: number }) => (p.stock <= 0 ? 'Out of stock' : p.stock <= p.reorderLevel ? 'Low stock' : 'In stock');
 
 /* ---------- work orders ---------- */
 /** "Retalo Pro S2" rather than "Retalo Retalo Pro S2" when the model already carries the brand. */

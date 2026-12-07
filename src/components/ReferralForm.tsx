@@ -2,9 +2,9 @@ import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { AlertTriangle, ArrowLeft, CheckCircle2, Plus, Send, Trash2, UserPlus } from 'lucide-react';
 import { dateInput, fmtDate, formatPhone, isValidPhone, money, nowIso, samePhone, uid } from '../lib';
-import { useStore } from '../store';
+import { useMe, useStore } from '../store';
 import type { Lead } from '../types';
-import { Avatar, Btn, Field, QR, StageBadge, toast } from '../ui';
+import { Avatar, Btn, DropMark, Field, QR, StageBadge, Wordmark, toast } from '../ui';
 
 interface Person {
   key: string;
@@ -25,7 +25,8 @@ export default function ReferralForm({ kiosk, onDone }: { kiosk?: boolean; onDon
   const [referrerPhone, setReferrerPhone] = useState('');
   const [eventId, setEventId] = useState(defaultEvent);
   const [newDate, setNewDate] = useState(dateInput(nowIso()));
-  const [repId, setRepId] = useState(settings.defaultRepId || '');
+  const me = useMe();
+  const [repId, setRepId] = useState(me.role === 'Sales Representative' ? me.id : settings.defaultRepId || '');
   const [consent, setConsent] = useState(true);
   const [people, setPeople] = useState<Person[]>([blank()]);
   const [touched, setTouched] = useState(false);
@@ -244,12 +245,12 @@ export default function ReferralForm({ kiosk, onDone }: { kiosk?: boolean; onDon
 
       <label className="check">
         <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
-        <span>The people I am referring are happy to be contacted by Librax about Retalo. (optional)</span>
+        <span>The people I am referring are happy to be contacted by Librex about Retalo. (optional)</span>
       </label>
 
       <div className="form-foot">
         <p className="small muted">
-          A qualifying referral may earn a {money(settings.giftValue, settings)} gift. Eligibility is reviewed by Librax.
+          A qualifying referral may earn a {money(settings.giftValue, settings)} gift. Eligibility is reviewed by Librex.
         </p>
         <Btn variant="primary" size="lg" type="submit" loading={busy} icon={<Send size={17} />}>
           Submit referral{people.length > 1 ? 's' : ''}
@@ -277,15 +278,19 @@ function RepSelect({ value, onChange, reps }: { value: string; onChange: (v: str
 export function KioskReferral() {
   return (
     <div className="kiosk">
+      <div className="aurora" aria-hidden>
+        <i />
+        <i />
+        <i />
+      </div>
       <header className="kiosk-head">
-        <div className="brand">
-          <span className="brand-mark">L</span>
-          <span className="brand-text">
-            <b>Librax</b>
-            <small>Retalo referrals</small>
+        <div className="kiosk-brand">
+          <span className="brand-tile">
+            <DropMark size={26} />
           </span>
+          <Wordmark sub="Retalo referrals" />
         </div>
-        <Link to="/referrals" className="btn btn-ghost btn-sm">
+        <Link to="/" className="btn btn-ghost btn-sm">
           <ArrowLeft size={16} />
           <span>Back to dashboard</span>
         </Link>
@@ -296,16 +301,16 @@ export function KioskReferral() {
           <h1>
             Know someone who would love <em>Retalo</em>?
           </h1>
-          <p>Share their name and number. A Librax Sales Representative will reach out personally — and a qualifying referral can earn you a thank-you gift.</p>
-          <div className="kiosk-qr">
-            <QR value="librax-referral-form" size={104} />
+          <p>Share their name and number. A Librex Sales Representative will reach out personally — and a qualifying referral can earn you a thank-you gift.</p>
+          <div className="kiosk-qr glass">
+            <QR value="librex-referral-form" size={104} />
             <div>
               <b>Open on your own phone</b>
               <small>Demo visual only — in production this QR code would open this same form.</small>
             </div>
           </div>
         </section>
-        <section className="kiosk-card">
+        <section className="kiosk-card glass">
           <ReferralForm kiosk />
         </section>
       </div>

@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { DatabaseBackup, Eraser, Plus, Trash2, X } from 'lucide-react';
 import { cx, isValidPhone, money } from '../lib';
-import { occupantOf, useStore } from '../store';
-import type { Currency, EquipmentType, Role } from '../types';
+import { currentUser, occupantOf, personaPatch, personaValue, useStore } from '../store';
+import type { Currency, EquipmentType } from '../types';
 import { Avatar, Btn, Card, Field, confirmDialog, notify, toast } from '../ui';
 
 export default function SettingsPage() {
@@ -194,11 +194,25 @@ export default function SettingsPage() {
       </Card>
 
       <Card eyebrow="Demo" title="Demo controls" className="demo-card">
-        <Field label="View the demo as" hint="Managers can reorder queues, override the sequence and change technicians.">
-          <select className="input" value={settings.role} onChange={(e) => s.updateSettings({ role: e.target.value as Role })}>
-            <option>Manager</option>
-            <option>Sales Representative</option>
-            <option>Technician</option>
+        <Field label="View the demo as" hint="Each person sees only their own pages: a Technician gets their task list and the warehouse, a Sales Representative their own leads, referrals and sales.">
+          <select className="input" value={personaValue(currentUser(s))} onChange={(e) => s.updateSettings(personaPatch(e.target.value))}>
+            <option value="manager">Nadine Farah — Operations Manager (everything)</option>
+            <optgroup label="Sales Representatives">
+              {reps
+                .filter((r) => r.active)
+                .map((r) => (
+                  <option key={r.id} value={`rep:${r.id}`}>
+                    {r.name}
+                  </option>
+                ))}
+            </optgroup>
+            <optgroup label="Technicians">
+              {technicians.map((t) => (
+                <option key={t.id} value={`tech:${t.id}`}>
+                  {t.name} — {t.equipmentType}
+                </option>
+              ))}
+            </optgroup>
           </select>
         </Field>
         <div className="demo-actions">

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { CalendarPlus, Check, Gift, Info, MessageSquarePlus, Phone, PhoneCall, PhoneOff, ThumbsDown, Trophy } from 'lucide-react';
 import { GIFT_STATUSES, STAGES, ago, clock, dateInput, dateTimeInput, fmtDate, fmtDateTime, money, stageTone, useNow, type Tone } from '../lib';
-import { useStore } from '../store';
+import { useMe, useStore } from '../store';
 import type { GiftStatus, Lead, Stage } from '../types';
 import { Avatar, Btn, Drawer, Field, GiftBadge, Modal, StageBadge, Tabs, Timeline, toast } from '../ui';
 
@@ -10,11 +10,32 @@ const MEETING_KINDS = ['Dinner invitation', 'Home demonstration', 'Showroom visi
 
 /* ---------- Deal Won / Deal Lost reason ---------- */
 export function OutcomeModal({ lead, stage, onClose }: { lead: Lead | null; stage: 'Deal Won' | 'Deal Lost' | null; onClose: () => void }) {
-  const setStage = useStore((s) => s.setLeadStage);
+  const { setLeadStage: setStage, products, settings, recordSale } = useStore();
   const [reason, setReason] = useState('');
-  useEffect(() => setReason(''), [lead?.id, stage]);
+  const [productId, setProductId] = useState('');
+  const [payment, setPayment] = useState('Cash');
+  const sellable = products.filter((p) => p.active && (p.category === 'Machine' || p.category === 'Iron'));
+  useEffect(() => {
+    setReason('');
+    setPayment('Cash');
+    setProductId(sellable.find((p) => p.category === 'Machine' && p.stock > 0)?.id ?? '');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lead?.id, stage]);
   if (!lead || !stage) return null;
   const won = stage === 'Deal Won';
+  const product = sellable.find((p) => p.id === productId);
+  const confirm = () => {
+    let note = reason.trim();
+    if (won && product) {
+      // a won deal is a real sale: it comes out of stock and lands in the sales history
+      const r = recordSale({ customerName: lead.name, customerPhone: lead.phone, items: [{ productId: product.id, qty: 1 }], repId: lead.repId, leadId: lead.id, payment, note });
+      if (!r.ok) return toast(r.error, 'error');
+      note = `Purchased ${product.name} — sale ${r.sale.id}${note ? `. ${note}` : ''}`;
+    }
+    setStage(lead.id, stage, note);
+    toast(won ? `${lead.name} marked Deal Won${product ? ` — ${product.name} sold` : ' — purchased Retalo'}` : `${lead.name} marked Deal Lost`);
+    onClose();
+  };
   return (
     <Modal
       open
@@ -30,28 +51,48 @@ export function OutcomeModal({ lead, stage, onClose }: { lead: Lead | null; stag
           <Btn
             variant={won ? 'primary' : 'danger'}
             icon={won ? <Trophy size={16} /> : <ThumbsDown size={16} />}
-            onClick={() => {
-              setStage(lead.id, stage, reason.trim());
-              toast(won ? `${lead.name} marked Deal Won — purchased Retalo` : `${lead.name} marked Deal Lost`);
-              onClose();
-            }}
+            onClick={confirm}
           >
             Confirm {stage}
           </Btn>
         </>
       }
     >
-      <p className="muted">{won ? 'Deal Won means the referred person purchased Retalo.' : 'Record why this lead did not purchase, so the team can learn from it.'}</p>
-      <Field label={won ? 'What did they purchase? (note)' : 'Reason'}>
-        <textarea className="input" rows={3} value={reason} onChange={(e) => setReason(e.target.value)} placeholder={won ? 'e.g. Retalo Pro S2, paid in full' : 'e.g. Budget, timing, chose another product'} autoFocus />
+      <p className="muted">{won ? 'Deal Won means the referred person purchased Retalo. Choose what they bought to record the sale and take it out of stock.' : 'Record why this lead did not purchase, so the team can learn from it.'}</p>
+      {won && (
+        <div className="grid-2">
+          <Field label="Product purchased" hint={product ? `${money(product.price, settings)} · ${product.stock} in stock` : 'No sale will be recorded.'}>
+            <select className="input" value={productId} onChange={(e) => setProductId(e.target.value)}>
+              <option value="">Not recorded — no stock change</option>
+              {sellable.map((p) => (
+                <option key={p.id} value={p.id} disabled={p.stock <= 0}>
+                  {p.name}
+                  {p.stock <= 0 ? ' (out of stock)' : ''}
+                </option>
+              ))}
+            </select>
+          </Field>
+          <Field label="Payment">
+            <select className="input" value={payment} onChange={(e) => setPayment(e.target.value)} disabled={!product}>
+              {['Cash', 'Card', 'Bank transfer', 'Installments'].map((x) => (
+                <option key={x}>{x}</option>
+              ))}
+            </select>
+          </Field>
+        </div>
+      )}
+      <Field label={won ? 'Note (optional)' : 'Reason'}>
+        <textarea className="input" rows={won ? 2 : 3} value={reason} onChange={(e) => setReason(e.target.value)} placeholder={won ? 'e.g. Delivery on Saturday' : 'e.g. Budget, timing, chose another product'} autoFocus={!won} />
       </Field>
-      <div className="row gap-sm wrap">
-        {(won ? ['Purchased Retalo Pro S2', 'Purchased Retalo Home'] : ['Budget', 'Not the right time', 'Could not be reached']).map((r) => (
-          <button key={r} type="button" className="chip" onClick={() => setReason(r)}>
-            {r}
-          </button>
-        ))}
-      </div>
+      {!won && (
+        <div className="row gap-sm wrap">
+          {['Budget', 'Not the right time', 'Could not be reached'].map((r) => (
+            <button key={r} type="button" className="chip" onClick={() => setReason(r)}>
+              {r}
+            </button>
+          ))}
+        </div>
+      )}
     </Modal>
   );
 }
@@ -187,11 +228,13 @@ function MeetingModal({ lead, onClose }: { lead: Lead; onClose: () => void }) {
   );
 }
 
-const tlTone: Record<string, Tone> = { stage: 'accent', call: 'violet', meeting: 'amber', note: 'neutral', gift: 'green', system: 'blue', assign: 'teal' };
+const tlTone: Record<string, Tone> = { stage: 'accent', call: 'violet', meeting: 'amber', note: 'neutral', gift: 'green', system: 'blue', assign: 'pink' };
 
 export default function LeadDrawer({ id, onClose }: { id: string | null; onClose: () => void }) {
   const lead = useStore((s) => s.leads.find((l) => l.id === id));
   const { reps, events, settings, setLeadStage, assignLead, setGift, setFollowUp, addLeadNote, completeMeeting } = useStore();
+  /** Only the manager reassigns leads and decides on referral gifts. */
+  const isManager = useMe().role === 'Manager';
   const [tab, setTab] = useState<'activity' | 'calls' | 'gift'>('activity');
   const [dialog, setDialog] = useState<null | 'call' | 'quick' | 'meeting'>(null);
   const [outcome, setOutcome] = useState<'Deal Won' | 'Deal Lost' | null>(null);
@@ -296,7 +339,7 @@ export default function LeadDrawer({ id, onClose }: { id: string | null; onClose
           <span className="eyebrow">Sales Representative</span>
           <div className="row gap-sm">
             {rep && <Avatar name={rep.name} color={rep.color} size={26} />}
-            <select className="input input-sm" value={lead.repId} onChange={(e) => (assignLead(lead.id, e.target.value), toast('Lead reassigned'))} aria-label="Assigned Sales Representative">
+            <select className="input input-sm" value={lead.repId} onChange={(e) => (assignLead(lead.id, e.target.value), toast('Lead reassigned'))} aria-label="Assigned Sales Representative" disabled={!isManager}>
               {reps.map((r) => (
                 <option key={r.id} value={r.id}>
                   {r.name}
@@ -427,14 +470,14 @@ export default function LeadDrawer({ id, onClose }: { id: string | null; onClose
           <Field label="Gift status">
             <div className="row gap-sm wrap">
               {GIFT_STATUSES.map((g) => (
-                <button key={g} type="button" className={`chip ${lead.giftStatus === g ? 'on' : ''}`} onClick={() => (setGift(lead.id, g as GiftStatus, giftNote), toast(`Gift status set to ${g}`))}>
+                <button key={g} type="button" disabled={!isManager} className={`chip ${lead.giftStatus === g ? 'on' : ''}`} onClick={() => (setGift(lead.id, g as GiftStatus, giftNote), toast(`Gift status set to ${g}`))}>
                   {g}
                 </button>
               ))}
             </div>
           </Field>
           <Field label="Why this status? (visible to the team)">
-            <textarea className="input" rows={2} value={giftNote} onChange={(e) => setGiftNote(e.target.value)} onBlur={() => giftNote !== lead.giftNote && setGift(lead.id, lead.giftStatus, giftNote)} placeholder="e.g. Purchase confirmed on 12 Dec, gift card handed over at the showroom" />
+            <textarea className="input" rows={2} value={giftNote} disabled={!isManager} onChange={(e) => setGiftNote(e.target.value)} onBlur={() => giftNote !== lead.giftNote && setGift(lead.id, lead.giftStatus, giftNote)} placeholder="e.g. Purchase confirmed on 12 Dec, gift card handed over at the showroom" />
           </Field>
         </div>
       )}

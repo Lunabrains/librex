@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ButtonHTMLAttributes, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { useSearchParams } from 'react-router-dom';
 import { create } from 'zustand';
@@ -26,8 +26,12 @@ interface UIState {
   confirm: (ConfirmOpts & { resolve: (v: boolean) => void }) | null;
   receiveOpen: boolean;
   referralOpen: boolean;
+  saleOpen: boolean;
+  /** Product to put in the cart when the sale dialog opens. */
+  saleProductId: string | null;
+  paletteOpen: boolean;
 }
-export const useUI = create<UIState>(() => ({ toasts: [], confirm: null, receiveOpen: false, referralOpen: false }));
+export const useUI = create<UIState>(() => ({ toasts: [], confirm: null, receiveOpen: false, referralOpen: false, saleOpen: false, saleProductId: null, paletteOpen: false }));
 
 export function toast(text: string, tone: ToastItem['tone'] = 'ok') {
   const id = uid('t');
@@ -46,6 +50,88 @@ export function notify(r: Result, success?: string) {
 }
 export const openReceive = () => useUI.setState({ receiveOpen: true });
 export const openReferral = () => useUI.setState({ referralOpen: true });
+export const openSale = (productId?: unknown) => useUI.setState({ saleOpen: true, saleProductId: typeof productId === 'string' ? productId : null });
+export const openPalette = () => useUI.setState({ paletteOpen: true });
+
+/* ------------------------------------------------------------------ */
+/* Brand: text wordmark with the water drop from the Librex logo       */
+/* ------------------------------------------------------------------ */
+export function DropMark({ size = 22 }: { size?: number }) {
+  // each mark carries its own gradient: a shared id breaks when the first copy sits in a hidden element
+  const gid = `lbx-drop-${useId().replace(/:/g, '')}`;
+  return (
+    <svg className="dropmark" width={size} height={size} viewBox="0 0 24 24" aria-hidden>
+      <defs>
+        <linearGradient id={gid} x1="4" y1="2" x2="20" y2="22" gradientUnits="userSpaceOnUse">
+          <stop stopColor="#8ef3e4" />
+          <stop offset=".55" stopColor="#38bdf8" />
+          <stop offset="1" stopColor="#8b8cff" />
+        </linearGradient>
+      </defs>
+      <path d="M12 2.2c3.6 4.6 6.4 8 6.4 11.6A6.4 6.4 0 0 1 12 20.2a6.4 6.4 0 0 1-6.4-6.4C5.6 10.2 8.4 6.8 12 2.2Z" fill={`url(#${gid})`} />
+      <path d="M9 13.6a3.2 3.2 0 0 0 2.6 3.1" stroke="rgba(255,255,255,.75)" strokeWidth="1.4" strokeLinecap="round" fill="none" />
+    </svg>
+  );
+}
+export function Wordmark({ sub = 'Operations' }: { sub?: string }) {
+  return (
+    <span className="wordmark" aria-label={`Librex ${sub}`}>
+      <span className="wordmark-name" aria-hidden>
+        L
+        <span className="wordmark-i">
+          ı<DropMark size={11} />
+        </span>
+        brex
+      </span>
+      <small aria-hidden>{sub}</small>
+    </span>
+  );
+}
+
+/** Animates a number up to its value; used on KPI tiles. */
+export function CountUp({ value }: { value: number }) {
+  const [shown, setShown] = useState(0);
+  const from = useRef(0);
+  useEffect(() => {
+    const start = from.current;
+    const t0 = Date.now();
+    const dur = 650;
+    if (start === value) return;
+    const timer = setInterval(() => {
+      const k = Math.min(1, (Date.now() - t0) / dur);
+      const eased = 1 - Math.pow(1 - k, 3);
+      const v = Math.round(start + (value - start) * eased);
+      setShown(v);
+      from.current = v;
+      if (k >= 1) clearInterval(timer);
+    }, 24);
+    return () => clearInterval(timer);
+  }, [value]);
+  return <>{shown.toLocaleString('en-US')}</>;
+}
+
+/**
+ * Pointer effects for the whole app: a soft light that follows the cursor on
+ * cards, and a slight 3D tilt on elements marked `.tilt`. One listener, no re-renders.
+ */
+export function usePointerEffects() {
+  useEffect(() => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const onMove = (e: PointerEvent) => {
+      const el = (e.target as HTMLElement | null)?.closest?.('.card, .kpi, .tilt, .glow') as HTMLElement | null;
+      if (!el) return;
+      const r = el.getBoundingClientRect();
+      el.style.setProperty('--mx', `${e.clientX - r.left}px`);
+      el.style.setProperty('--my', `${e.clientY - r.top}px`);
+      if (el.classList.contains('tilt')) {
+        el.style.setProperty('--ry', `${((e.clientX - r.left) / r.width - 0.5) * 9}deg`);
+        el.style.setProperty('--rx', `${-((e.clientY - r.top) / r.height - 0.5) * 9}deg`);
+      }
+    };
+    document.addEventListener('pointermove', onMove, { passive: true });
+    return () => document.removeEventListener('pointermove', onMove);
+  }, []);
+}
 
 /** Open the lead / work-order drawers from anywhere, via the URL. */
 export function useOpeners() {
@@ -208,12 +294,12 @@ export function Card({ title, eyebrow, actions, children, className, pad = true 
 
 export function Kpi({ label, value, hint, icon, tone = 'neutral', onClick }: { label: string; value: ReactNode; hint?: ReactNode; icon?: ReactNode; tone?: Tone; onClick?: () => void }) {
   return (
-    <button className={cx('kpi', `tone-${tone}`)} onClick={onClick} disabled={!onClick}>
+    <button className={cx('kpi tilt', `tone-${tone}`)} onClick={onClick} disabled={!onClick}>
       <span className="kpi-top">
         <span className="kpi-label">{label}</span>
         {icon && <span className="kpi-icon">{icon}</span>}
       </span>
-      <span className="kpi-value">{value}</span>
+      <span className="kpi-value">{typeof value === 'number' ? <CountUp value={value} /> : value}</span>
       {hint && <span className="kpi-hint">{hint}</span>}
     </button>
   );
@@ -223,7 +309,7 @@ export function Kpi({ label, value, hint, icon, tone = 'neutral', onClick }: { l
 /* Overlays                                                            */
 /* ------------------------------------------------------------------ */
 const overlayStack: symbol[] = [];
-function useOverlay(open: boolean, onClose: () => void) {
+export function useOverlay(open: boolean, onClose: () => void) {
   const ref = useRef<HTMLDivElement>(null);
   const closeRef = useRef(onClose);
   closeRef.current = onClose;

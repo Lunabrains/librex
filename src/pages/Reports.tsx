@@ -1,6 +1,8 @@
 import { useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { CAT } from '../catalog';
 import { BarChart3, Wrench } from 'lucide-react';
-import { DAY, GIFT_STATUSES, IN_WORKSHOP, REPAIR_STATUSES, STAGES, dayKey, daysSince, dur, estimateTotal, fmtShort, giftTone, money, stageTone, statusTone, toneColor, workMs } from '../lib';
+import { DAY, GIFT_STATUSES, IN_WORKSHOP, PRODUCT_CATEGORIES, REPAIR_STATUSES, isLowStock, STAGES, dayKey, daysSince, dur, estimateTotal, fmtShort, giftTone, money, stageTone, statusTone, toneColor, workMs } from '../lib';
 import { getTech, useStore } from '../store';
 import type { Lead, WorkOrder } from '../types';
 import { BarList, Card, Columns, Donut, Empty, GiftBadge, Modal, Seg, StageBadge, StatusBadge, useOpeners } from '../ui';
@@ -12,7 +14,8 @@ interface Records {
 }
 
 export default function Reports() {
-  const { workOrders, leads, events, reps, technicians, settings, submissions } = useStore();
+  const { workOrders, leads, events, reps, technicians, settings, submissions, sales, products } = useStore();
+  const nav = useNavigate();
   const { openLead, openWO } = useOpeners();
   const [range, setRange] = useState<'7' | '14' | '30' | 'all'>('14');
   const [bucket, setBucket] = useState<'day' | 'week'>('day');
@@ -27,6 +30,24 @@ export default function Reports() {
   const done = useMemo(() => wos.filter((w) => w.completedAt && new Date(w.completedAt).getTime() >= since), [wos, since]);
   const ls = useMemo(() => leads.filter((l) => (!rep || l.repId === rep) && new Date(l.createdAt).getTime() >= since), [leads, rep, since]);
   const onSite = wos.filter((w) => IN_WORKSHOP.includes(w.status));
+
+  /* inventory and product sales */
+  const sold = useMemo(() => sales.filter((s) => (!rep || s.repId === rep) && new Date(s.at).getTime() >= since), [sales, rep, since]);
+  const topProducts = useMemo(() => {
+    const by: Record<string, { units: number; revenue: number }> = {};
+    sold.forEach((s) =>
+      s.items.forEach((i) => {
+        by[i.productId] = by[i.productId] ?? { units: 0, revenue: 0 };
+        by[i.productId].units += i.qty;
+        by[i.productId].revenue += i.qty * i.unitPrice;
+      }),
+    );
+    return Object.entries(by)
+      .map(([pid, v]) => ({ id: pid, name: products.find((p) => p.id === pid)?.name ?? 'Removed product', category: products.find((p) => p.id === pid)?.category ?? ('Accessory' as const), ...v }))
+      .sort((a, b) => b.revenue - a.revenue)
+      .slice(0, 7);
+  }, [sold, products]);
+  const lowStock = products.filter(isLowStock).sort((a, b) => a.stock - b.stock);
 
   /* repairs completed per technician per day / week */
   const completedSeries = useMemo(() => {
@@ -156,7 +177,7 @@ export default function Reports() {
               label: t,
               value: avg(list, (w) => workMs(w)),
               display: list.length ? dur(avg(list, (w) => workMs(w))) : '—',
-              tone: t === 'Machine' ? 'amber' : 'teal',
+              tone: t === 'Machine' ? 'amber' : 'pink',
               onClick: () => setRecords({ title: `${t} repairs completed · ${rangeLabel.toLowerCase()}`, wos: list }),
             }))}
           />
@@ -228,6 +249,78 @@ export default function Reports() {
             ))}
           </Card>
         </div>
+      </div>
+
+      <h3 className="section-title">Inventory &amp; product sales</h3>
+      <div className="grid-2">
+        <Card eyebrow={rangeLabel} title="Product sales">
+          <div className="money-row">
+            <div>
+              <span className="eyebrow">Revenue</span>
+              <b>{money(sold.reduce((a, s) => a + s.total, 0), settings)}</b>
+            </div>
+            <div>
+              <span className="eyebrow">Sales</span>
+              <b>{sold.length}</b>
+            </div>
+            <div>
+              <span className="eyebrow">Average sale</span>
+              <b>{sold.length ? money(Math.round(sold.reduce((a, s) => a + s.total, 0) / sold.length), settings) : '—'}</b>
+            </div>
+          </div>
+          <div className="eyebrow" style={{ marginTop: 18 }}>
+            Revenue by Sales Representative
+          </div>
+          <BarList
+            items={reps.map((r) => {
+              const v = sold.filter((s) => s.repId === r.id).reduce((a, s) => a + s.total, 0);
+              return { label: r.name, value: v, color: r.color, display: money(v, settings), onClick: () => nav('/inventory?tab=sales') };
+            })}
+          />
+        </Card>
+
+        <Card eyebrow={rangeLabel} title="Best-selling products">
+          {topProducts.length === 0 ? (
+            <Empty icon={<BarChart3 size={22} />} title="No product sales in this period" />
+          ) : (
+            <BarList
+              items={topProducts.map((t) => ({
+                label: t.name,
+                value: t.revenue,
+                color: CAT[t.category].color,
+                display: `${t.units} sold · ${money(t.revenue, settings)}`,
+                onClick: () => nav(`/inventory?product=${t.id}`),
+              }))}
+            />
+          )}
+        </Card>
+
+        <Card eyebrow="Right now" title={`Low or out of stock (${lowStock.length})`}>
+          {lowStock.length === 0 && <p className="muted small">Every product is above its reorder level.</p>}
+          {lowStock.map((p) => (
+            <button key={p.id} className="list-row clickable" onClick={() => nav(`/inventory?product=${p.id}`)}>
+              <span className="grow">
+                <b>{p.name}</b>
+                <small>
+                  {p.category} · reorder at {p.reorderLevel}
+                </small>
+              </span>
+              <span className={`small ${p.stock <= 0 ? 'text-red' : ''}`}>{p.stock <= 0 ? 'Sold out' : `${p.stock} left`}</span>
+            </button>
+          ))}
+        </Card>
+
+        <Card eyebrow="Right now" title="Stock value by category">
+          <BarList
+            items={PRODUCT_CATEGORIES.map((c) => {
+              const v = products.filter((p) => p.category === c).reduce((a, p) => a + p.stock * p.cost, 0);
+              return { label: CAT[c].plural, value: v, color: CAT[c].color, display: money(v, settings), onClick: () => nav(`/inventory?cat=${encodeURIComponent(c)}`) };
+            })}
+          />
+          <p className="small muted" style={{ marginTop: 12 }}>
+            At unit cost. Selling value: <b>{money(products.reduce((a, p) => a + p.stock * p.price, 0), settings)}</b>
+          </p>
+        </Card>
       </div>
 
       <h3 className="section-title">Referrals &amp; sales</h3>

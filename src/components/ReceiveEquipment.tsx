@@ -139,7 +139,7 @@ export default function ReceiveEquipment({ open, onClose }: { open: boolean; onC
           <div className="label-card">
             <QR value={done.id} size={92} />
             <div className="grow">
-              <span className="eyebrow">Librax Work Order</span>
+              <span className="eyebrow">Librex Work Order</span>
               <b className="label-id mono">{done.id}</b>
               <Barcode value={done.id} height={44} />
             </div>

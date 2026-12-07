@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { CalendarDays, Gift, HelpCircle, MapPin, Search, Tablet, UserPlus, Users, X } from 'lucide-react';
 import { DAY, GIFT_STATUSES, STAGES, fmtDate, fmtShort, money, phoneDigits } from '../lib';
-import { useStore } from '../store';
+import { useMe, useStore } from '../store';
 import type { DinnerEvent, GiftStatus, Lead, Submission } from '../types';
 import { Avatar, Btn, Card, Empty, GiftBadge, Kpi, Modal, StageBadge, Tabs, openReferral, toast, useFilters, useOpeners } from '../ui';
 import { useSort } from '../table';
@@ -18,7 +18,11 @@ export default function Referrals() {
   const [subId, setSubId] = useState<string | null>(null);
   const tab = (f.tab || 'people') as 'people' | 'submissions' | 'events';
 
-  const referred = useMemo(() => leads.filter((l) => l.source === 'Referral'), [leads]);
+  const me = useMe();
+  /** A Sales Representative sees only the referrals assigned to them, and cannot change a gift status. */
+  const mine = me.role === 'Sales Representative';
+  const referred = useMemo(() => leads.filter((l) => l.source === 'Referral' && (!mine || l.repId === me.id)), [leads, mine, me.id]);
+  const mySubs = useMemo(() => (mine ? submissions.filter((s) => s.repId === me.id) : submissions), [submissions, mine, me.id]);
   const filtered = useMemo(() => {
     const t = f.q.trim().toLowerCase();
     const digits = phoneDigits(f.q);
@@ -26,7 +30,7 @@ export default function Referrals() {
     return referred.filter(
       (l) =>
         (!t || l.name.toLowerCase().includes(t) || l.referrerName.toLowerCase().includes(t) || (digits.length > 2 && (phoneDigits(l.phone).includes(digits) || phoneDigits(l.referrerPhone).includes(digits)))) &&
-        (!f.rep || l.repId === f.rep) &&
+        (mine || !f.rep || l.repId === f.rep) &&
         (!f.stage || l.stage === f.stage) &&
         (!f.gift || (f.gift === 'open' ? l.giftStatus === 'Pending' || l.giftStatus === 'Approved' : l.giftStatus === f.gift)) &&
         (!f.event || l.eventId === f.event) &&
@@ -52,7 +56,7 @@ export default function Referrals() {
     { key: 'created', dir: -1 },
   );
   const subs = useSort<Submission>(
-    submissions,
+    mySubs,
     { referrer: (s) => s.referrerName.toLowerCase(), event: (s) => evDate(s.eventId), count: (s) => s.leadIds.length, created: (s) => s.createdAt },
     { key: 'created', dir: -1 },
   );
@@ -63,7 +67,7 @@ export default function Referrals() {
   return (
     <div className="stack-lg">
       <div className="kpi-grid">
-        <Kpi label="People referred" value={referred.length} hint={`${submissions.length} submissions from ${events.length} events`} icon={<Users size={18} />} tone="accent" onClick={() => clear()} />
+        <Kpi label="People referred" value={referred.length} hint={`${mySubs.length} submissions from ${events.length} events`} icon={<Users size={18} />} tone="accent" onClick={() => clear()} />
         <Kpi label="Gifts pending review" value={count('Pending')} hint={money(count('Pending') * settings.giftValue, settings)} icon={<Gift size={18} />} tone="amber" onClick={() => patch({ tab: '', gift: 'Pending' })} />
         <Kpi label="Gifts approved" value={count('Approved')} hint="Approved, not yet handed over" icon={<Gift size={18} />} tone="blue" onClick={() => patch({ tab: '', gift: 'Approved' })} />
         <Kpi label="Gifts issued" value={count('Issued')} hint={money(count('Issued') * settings.giftValue, settings)} icon={<Gift size={18} />} tone="green" onClick={() => patch({ tab: '', gift: 'Issued' })} />
@@ -94,7 +98,7 @@ export default function Referrals() {
             onChange={(v) => set('tab', v === 'people' ? '' : v)}
             tabs={[
               { id: 'people', label: 'Referred people', count: referred.length },
-              { id: 'submissions', label: 'Submissions', count: submissions.length },
+              { id: 'submissions', label: 'Submissions', count: mySubs.length },
               { id: 'events', label: 'Dinners & events', count: events.length },
             ]}
           />
@@ -107,14 +111,16 @@ export default function Referrals() {
                 <Search size={16} />
                 <input value={f.q} onChange={(e) => set('q', e.target.value)} placeholder="Search name, referrer or phone" aria-label="Search referrals" />
               </div>
-              <select className="input input-sm" value={f.rep} onChange={(e) => set('rep', e.target.value)} aria-label="Sales Representative">
-                <option value="">All representatives</option>
-                {reps.map((r) => (
-                  <option key={r.id} value={r.id}>
-                    {r.name}
-                  </option>
-                ))}
-              </select>
+              {!mine && (
+                <select className="input input-sm" value={f.rep} onChange={(e) => set('rep', e.target.value)} aria-label="Sales Representative">
+                  <option value="">All representatives</option>
+                  {reps.map((r) => (
+                    <option key={r.id} value={r.id}>
+                      {r.name}
+                    </option>
+                  ))}
+                </select>
+              )}
               <select className="input input-sm" value={f.stage} onChange={(e) => set('stage', e.target.value)} aria-label="CRM stage">
                 <option value="">All stages</option>
                 {STAGES.map((s) => (
@@ -203,8 +209,10 @@ export default function Referrals() {
                           <td>
                             <StageBadge stage={l.stage} />
                           </td>
-                          <td onClick={(e) => e.stopPropagation()}>
+                          <td onClick={(e) => !mine && e.stopPropagation()}>
+                            {mine && <GiftBadge status={l.giftStatus} />}
                             <select
+                              hidden={mine}
                               className={`input input-sm gift-select gift-${l.giftStatus.replace(/\s/g, '')}`}
                               value={l.giftStatus}
                               onChange={(e) => (setGift(l.id, e.target.value as GiftStatus, l.giftNote), toast(`Gift for ${l.referrerName} set to ${e.target.value}`))}
@@ -312,12 +320,12 @@ export default function Referrals() {
           ))}
       </Card>
 
-      <EventModal event={events.find((e) => e.id === eventId) ?? null} onClose={() => setEventId(null)} />
+      <EventModal repId={mine ? me.id : null} event={events.find((e) => e.id === eventId) ?? null} onClose={() => setEventId(null)} />
       <SubmissionModal sub={submissions.find((s) => s.id === subId) ?? null} onClose={() => setSubId(null)} />
 
       <Modal open={rules} onClose={() => setRules(false)} title="How the referral gift works" eyebrow="Demo explanation" size="sm" footer={<Link to="/settings" className="btn btn-soft btn-md"><span>Edit in Settings</span></Link>}>
         <p>
-          Guests at a Retalo dinner can refer people they know. Librax may thank them with a <b>{money(settings.giftValue, settings)}</b> gift for a qualifying referral.
+          Guests at a Retalo dinner can refer people they know. Librex may thank them with a <b>{money(settings.giftValue, settings)}</b> gift for a qualifying referral.
         </p>
         <ul className="plain-list">
           <li>
@@ -358,10 +366,10 @@ function LeadMiniRow({ lead }: { lead: Lead }) {
   );
 }
 
-function EventModal({ event, onClose }: { event: DinnerEvent | null; onClose: () => void }) {
+function EventModal({ event, onClose, repId }: { event: DinnerEvent | null; onClose: () => void; repId: string | null }) {
   const leads = useStore((s) => s.leads);
   if (!event) return null;
-  const list = leads.filter((l) => l.eventId === event.id);
+  const list = leads.filter((l) => l.eventId === event.id && (!repId || l.repId === repId));
   const byReferrer = [...new Set(list.map((l) => l.referrerName))];
   const won = list.filter((l) => l.stage === 'Deal Won').length;
   return (

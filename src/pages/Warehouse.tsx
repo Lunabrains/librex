@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Ban, Bookmark, Boxes, ExternalLink, Grid3x3, List, MapPin, MoveRight, PackageOpen, Search, Shirt, Wind, X } from 'lucide-react';
+import type React from 'react';
+import { Ban, Bookmark, Boxes, ExternalLink, Eye, Grid3x3, List, MapPin, MoveRight, PackageOpen, Search, Shirt, Wind, X } from 'lucide-react';
 import { IN_WORKSHOP, cx, daysSince, dur, equip, fmtShort, workshopMs } from '../lib';
-import { getTech, occupantOf, useStore } from '../store';
+import { getTech, occupantOf, useMe, useStore } from '../store';
 import type { WLocation, WorkOrder } from '../types';
 import { Btn, Card, Empty, Field, Modal, Seg, StatusBadge, notify, toast, useFilters, useOpeners } from '../ui';
 import MoveDialog from '../components/MoveDialog';
@@ -15,6 +16,15 @@ export default function Warehouse() {
   const { openWO } = useOpeners();
   const [locId, setLocId] = useState<string | null>(null);
   const [moving, setMoving] = useState<string | null>(null);
+  const me = useMe();
+  /** Technicians can look up where equipment is, but only a manager moves it or changes a shelf. */
+  const viewOnly = me.role === 'Technician';
+  // the racks lean a few degrees toward the pointer, for depth
+  const onScene = (e: React.PointerEvent<HTMLDivElement>) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    e.currentTarget.style.setProperty('--sx', `${((e.clientX - r.left) / r.width - 0.5) * 5}deg`);
+    e.currentTarget.style.setProperty('--sy', `${((e.clientY - r.top) / r.height - 0.5) * 4}deg`);
+  };
   const view = (f.view || 'map') as 'map' | 'list';
 
   const onSite = useMemo(() => workOrders.filter((w) => IN_WORKSHOP.includes(w.status)), [workOrders]);
@@ -73,14 +83,20 @@ export default function Warehouse() {
               <option key={s}>{s}</option>
             ))}
           </select>
-          <select className="input input-sm" value={f.tech} onChange={(e) => set('tech', e.target.value)} aria-label="Technician">
-            <option value="">All technicians</option>
-            {technicians.map((t) => (
-              <option key={t.id} value={t.id}>
-                {t.name}
-              </option>
-            ))}
-          </select>
+          {viewOnly ? (
+            <button className={cx('chip', f.tech === me.id && 'on')} onClick={() => set('tech', f.tech === me.id ? '' : me.id)}>
+              <Eye size={14} /> My equipment only
+            </button>
+          ) : (
+            <select className="input input-sm" value={f.tech} onChange={(e) => set('tech', e.target.value)} aria-label="Technician">
+              <option value="">All technicians</option>
+              {technicians.map((t) => (
+                <option key={t.id} value={t.id}>
+                  {t.name}
+                </option>
+              ))}
+            </select>
+          )}
           <select className="input input-sm" value={f.age} onChange={(e) => set('age', e.target.value)} aria-label="Time in workshop">
             <option value="">Any time in workshop</option>
             <option value="3">More than 3 days</option>
@@ -155,9 +171,11 @@ export default function Warehouse() {
                     {w.model} · {w.customerName}
                   </small>
                 </button>
-                <Btn size="sm" variant="light" icon={<MapPin size={14} />} onClick={() => setMoving(w.id)}>
-                  Assign
-                </Btn>
+                {!viewOnly && (
+                  <Btn size="sm" variant="light" icon={<MapPin size={14} />} onClick={() => setMoving(w.id)}>
+                    Assign
+                  </Btn>
+                )}
               </div>
             ))}
           </div>
@@ -165,7 +183,7 @@ export default function Warehouse() {
       </section>
 
       {view === 'map' ? (
-        <div className="racks">
+        <div className="racks" onPointerMove={onScene} onPointerLeave={(e) => (e.currentTarget.style.setProperty('--sx', '0deg'), e.currentTarget.style.setProperty('--sy', '0deg'))}>
           {racks.map((r) => (
             <section className="rack" key={r}>
               <header>
@@ -275,6 +293,7 @@ export default function Warehouse() {
         loc={loc}
         occupant={loc ? occupantOf(workOrders, loc.id) ?? null : null}
         candidates={onSite}
+        viewOnly={viewOnly}
         onClose={() => setLocId(null)}
         onMove={(id) => {
           setLocId(null);
@@ -306,7 +325,9 @@ function LocationModal({
   onOpen,
   onState,
   onPlace,
+  viewOnly,
 }: {
+  viewOnly: boolean;
   loc: WLocation | null;
   occupant: WorkOrder | null;
   candidates: WorkOrder[];
@@ -339,9 +360,15 @@ function LocationModal({
               Open Work Order
             </Btn>
             <span className="grow" />
-            <Btn variant="primary" icon={<MoveRight size={16} />} onClick={() => onMove(occupant.id)}>
-              Move equipment
-            </Btn>
+            {viewOnly ? (
+              <span className="pill-mini tone-neutral">
+                <Eye size={12} /> View only
+              </span>
+            ) : (
+              <Btn variant="primary" icon={<MoveRight size={16} />} onClick={() => onMove(occupant.id)}>
+                Move equipment
+              </Btn>
+            )}
           </>
         ) : undefined
       }
@@ -383,7 +410,12 @@ function LocationModal({
             This slot is <b>{loc.state === 'available' ? 'empty' : loc.state}</b>
             {loc.note ? ` — ${loc.note}` : '.'}
           </p>
-          {loc.state !== 'blocked' && (
+          {viewOnly && (
+            <p className="info-line">
+              <Eye size={15} /> View only. A manager places equipment and reserves or blocks shelves.
+            </p>
+          )}
+          {loc.state !== 'blocked' && !viewOnly && (
             <Field label="Place equipment here">
               <div className="row gap-sm">
                 <select className="input" value={pick} onChange={(e) => setPick(e.target.value)}>
@@ -400,10 +432,10 @@ function LocationModal({
               </div>
             </Field>
           )}
-          <Field label="Note for a reserved or blocked slot">
+          <Field label="Note for a reserved or blocked slot" className={viewOnly ? 'is-hidden' : undefined}>
             <input className="input" value={note} onChange={(e) => setNote(e.target.value)} placeholder="e.g. Reserved for an incoming Machine" />
           </Field>
-          <div className="row gap-sm wrap">
+          <div className="row gap-sm wrap" hidden={viewOnly}>
             <Btn variant={loc.state === 'available' ? 'light' : 'soft'} onClick={() => onState('available', '')}>
               Available
             </Btn>

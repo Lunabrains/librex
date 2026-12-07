@@ -14,7 +14,8 @@ export type RepairStatus =
   | 'Ready for Pickup'
   | 'Picked Up';
 export type Role = 'Manager' | 'Sales Representative' | 'Technician';
-export type Area = 'referral' | 'crm' | 'workshop' | 'warehouse';
+export type Area = 'referral' | 'crm' | 'workshop' | 'warehouse' | 'inventory';
+export type ProductCategory = 'Machine' | 'Iron' | 'Accessory' | 'Consumable' | 'Spare part';
 export type Currency = 'USD' | 'LBP' | 'EUR';
 
 export interface SalesRep {
@@ -170,7 +171,58 @@ export interface Activity {
   at: string;
   area: Area;
   text: string;
-  ref?: { kind: 'lead' | 'wo'; id: string };
+  ref?: { kind: 'lead' | 'wo' | 'product' | 'sale'; id: string };
+}
+
+/* ---------- inventory: products the business sells, plus spare parts ---------- */
+export interface Product {
+  id: string;
+  sku: string;
+  name: string;
+  category: ProductCategory;
+  /** Selling price and unit cost, in USD. */
+  price: number;
+  cost: number;
+  stock: number;
+  /** At or below this level the product is flagged as low stock. */
+  reorderLevel: number;
+  /** Stockroom shelf, separate from the repair warehouse locations. */
+  shelf: string;
+  description: string;
+  active: boolean;
+}
+
+export interface StockMove {
+  id: string;
+  at: string;
+  productId: string;
+  type: 'Received' | 'Sold' | 'Adjusted' | 'Used in repair';
+  /** Signed change in units. */
+  qty: number;
+  note: string;
+  by: string;
+  ref?: { kind: 'sale' | 'wo'; id: string };
+}
+
+export interface SaleItem {
+  productId: string;
+  name: string;
+  qty: number;
+  unitPrice: number;
+}
+
+export interface Sale {
+  id: string;
+  at: string;
+  customerName: string;
+  customerPhone: string;
+  items: SaleItem[];
+  total: number;
+  repId: string;
+  /** Set when the sale closes a referral lead (Deal Won). */
+  leadId: string | null;
+  payment: string;
+  note: string;
 }
 
 export interface Priority {
@@ -191,6 +243,9 @@ export interface Settings {
   waitingDays: number;
   firstCallHours: number;
   role: Role;
+  /** Which Sales Representative / Technician the demo is viewed as when the role is not Manager. */
+  actingRepId: string;
+  actingTechId: string;
 }
 
 export interface Data {
@@ -202,7 +257,11 @@ export interface Data {
   workOrders: WorkOrder[];
   locations: WLocation[];
   activity: Activity[];
+  products: Product[];
+  stockMoves: StockMove[];
+  sales: Sale[];
   settings: Settings;
   woCounter: number;
+  saleCounter: number;
   rrIndex: number;
 }

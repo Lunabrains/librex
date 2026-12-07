@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { AlarmClock, CalendarDays, GripVertical, KanbanSquare, List, PhoneCall, Search, Trophy, UserRound, Users, X } from 'lucide-react';
 import { STAGES, ago, cx, fmtDate, fmtShort, phoneDigits, stageTone, toneColor } from '../lib';
-import { useStore } from '../store';
+import { useMe, useStore } from '../store';
 import type { Lead, Stage } from '../types';
 import { Avatar, Btn, Card, Empty, GiftBadge, Seg, StageBadge, openReferral, toast, useFilters, useOpeners } from '../ui';
 import { useSort } from '../table';
@@ -16,11 +16,16 @@ export default function CRM() {
   const [dragId, setDragId] = useState<string | null>(null);
   const [overStage, setOverStage] = useState<Stage | null>(null);
   const [outcome, setOutcome] = useState<{ lead: Lead; stage: 'Deal Won' | 'Deal Lost' } | null>(null);
-  const view = (f.view || 'board') as 'board' | 'table' | 'reps';
+  const me = useMe();
+  /** A Sales Representative works only their own leads; the manager sees the whole team. */
+  const mine = me.role === 'Sales Representative';
+  const view = (mine && f.view === 'reps' ? 'board' : f.view || 'board') as 'board' | 'table' | 'reps';
+  const allLeads = leads;
+  const scoped = useMemo(() => (mine ? allLeads.filter((l) => l.repId === me.id) : allLeads), [allLeads, mine, me.id]);
 
   const repOf = (id: string) => reps.find((r) => r.id === id);
   const evOf = (id: string | null) => events.find((e) => e.id === id);
-  const sources = [...new Set(leads.map((l) => l.source))];
+  const sources = [...new Set(scoped.map((l) => l.source))];
   const followDue = (l: Lead) => !!l.nextFollowUp && l.stage !== 'Deal Won' && l.stage !== 'Deal Lost' && new Date(l.nextFollowUp).getTime() < Date.now() + 12 * 3_600_000;
 
   const base = useMemo(() => {
@@ -28,11 +33,11 @@ export default function CRM() {
     const digits = phoneDigits(f.q);
     const from = f.from ? new Date(`${f.from}T00:00:00`).getTime() : 0;
     const to = f.to ? new Date(`${f.to}T23:59:59`).getTime() : Infinity;
-    return leads.filter((l) => {
+    return scoped.filter((l) => {
       const c = new Date(l.createdAt).getTime();
       return (
         (!t || l.name.toLowerCase().includes(t) || l.referrerName.toLowerCase().includes(t) || (digits.length > 2 && phoneDigits(l.phone).includes(digits))) &&
-        (!f.rep || l.repId === f.rep) &&
+        (mine || !f.rep || l.repId === f.rep) &&
         (!f.event || l.eventId === f.event) &&
         (!f.source || l.source === f.source) &&
         (!f.followup || followDue(l)) &&
@@ -41,7 +46,7 @@ export default function CRM() {
       );
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [leads, f.q, f.rep, f.event, f.source, f.from, f.to, f.followup]);
+  }, [scoped, mine, f.q, f.rep, f.event, f.source, f.from, f.to, f.followup]);
   const filtered = useMemo(() => base.filter((l) => !f.stage || l.stage === f.stage), [base, f.stage]);
 
   const table = useSort<Lead>(
@@ -76,14 +81,16 @@ export default function CRM() {
             <Search size={16} />
             <input value={f.q} onChange={(e) => set('q', e.target.value)} placeholder="Search lead, referrer or phone" aria-label="Search leads" />
           </div>
-          <select className="input input-sm" value={f.rep} onChange={(e) => set('rep', e.target.value)} aria-label="Sales Representative">
-            <option value="">All representatives</option>
-            {reps.map((r) => (
-              <option key={r.id} value={r.id}>
-                {r.name}
-              </option>
-            ))}
-          </select>
+          {!mine && (
+            <select className="input input-sm" value={f.rep} onChange={(e) => set('rep', e.target.value)} aria-label="Sales Representative">
+              <option value="">All representatives</option>
+              {reps.map((r) => (
+                <option key={r.id} value={r.id}>
+                  {r.name}
+                </option>
+              ))}
+            </select>
+          )}
           <select className="input input-sm" value={f.stage} onChange={(e) => set('stage', e.target.value)} aria-label="Stage">
             <option value="">All stages</option>
             {STAGES.map((s) => (
@@ -124,17 +131,17 @@ export default function CRM() {
             value={view}
             onChange={(v) => set('view', v === 'board' ? '' : v)}
             options={[
-              { id: 'board', label: <><KanbanSquare size={15} /> Board</> },
-              { id: 'table', label: <><List size={15} /> Table</> },
-              { id: 'reps', label: <><UserRound size={15} /> Representatives</> },
+              { id: 'board' as const, label: <><KanbanSquare size={15} /> Board</> },
+              { id: 'table' as const, label: <><List size={15} /> Table</> },
+              ...(mine ? [] : [{ id: 'reps' as const, label: <><UserRound size={15} /> Representatives</> }]),
             ]}
           />
         </div>
       </Card>
 
-      {leads.length === 0 ? (
+      {scoped.length === 0 ? (
         <Card>
-          <Empty icon={<Users size={22} />} title="No leads yet" body="Leads are created automatically when a referral form is submitted." action={<Btn variant="primary" onClick={openReferral}>Add referral</Btn>} />
+          <Empty icon={<Users size={22} />} title={mine ? 'You have no leads yet' : 'No leads yet'} body="Leads are created automatically when a referral form is submitted." action={<Btn variant="primary" onClick={openReferral}>Add referral</Btn>} />
         </Card>
       ) : view === 'board' ? (
         <>

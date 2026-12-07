@@ -1,8 +1,8 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowRight, Camera, Check, CheckCircle2, ClipboardCheck, HardHat, Info, MapPin, MessageSquarePlus, PackageCheck, Plus, Send, ThumbsDown, ThumbsUp, Trash2, X } from 'lucide-react';
+import { ArrowRight, Camera, Check, CheckCircle2, ClipboardCheck, Eye, HardHat, Info, MapPin, MessageSquarePlus, Minus, PackageCheck, Plus, Send, ThumbsDown, ThumbsUp, Trash2, X } from 'lucide-react';
 import { REPAIR_STATUSES, cx, dateInput, dur, equip, estimateTotal, fmtDate, fmtDateTime, isOverdue, isRunning, money, uid, useNow, workMs, workshopMs, type Tone } from '../lib';
-import { getTech, useStore } from '../store';
+import { getTech, useMe, useStore } from '../store';
 import type { LineItem, RepairStatus, WorkOrder } from '../types';
 import { Barcode, Btn, Drawer, Field, Modal, PriorityBadge, QR, StatusBadge, Tabs, Timeline, confirmDialog, notify, toast } from '../ui';
 import MoveDialog from './MoveDialog';
@@ -97,15 +97,28 @@ function DecisionModal({ wo, decision, onClose }: { wo: WorkOrder; decision: 'Ap
 
 /* ---------- completion details (also used by the Technician portal) ---------- */
 export function CompleteRepairModal({ woId, onClose }: { woId: string | null; onClose: () => void }) {
-  const { workOrders, completeRepair, settings } = useStore();
+  const { workOrders, products, completeRepair, settings } = useStore();
   const wo = workOrders.find((w) => w.id === woId);
   const [outcome, setOutcome] = useState('');
-  const [parts, setParts] = useState('');
+  const [used, setUsed] = useState<Record<string, number>>({});
+  const [extra, setExtra] = useState('');
   const [cost, setCost] = useState('');
+  const spare = products.filter((p) => p.active && p.category === 'Spare part');
   useEffect(() => {
     if (!wo) return;
     setOutcome('Repaired and tested — working normally.');
-    setParts(wo.estimate.filter((l) => l.kind === 'Parts').map((l) => l.description).join(', '));
+    // pre-select the spare parts named in the estimate, when they are in stock
+    const pre: Record<string, number> = {};
+    const other: string[] = [];
+    wo.estimate
+      .filter((l) => l.kind === 'Parts')
+      .forEach((l) => {
+        const match = spare.find((p) => p.name.toLowerCase() === l.description.trim().toLowerCase());
+        if (match && match.stock > 0) pre[match.id] = 1;
+        else if (l.description.trim()) other.push(l.description.trim());
+      });
+    setUsed(pre);
+    setExtra(other.join(', '));
     setCost(String(estimateTotal(wo)));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [woId]);
@@ -113,6 +126,9 @@ export function CompleteRepairModal({ woId, onClose }: { woId: string | null; on
   const est = estimateTotal(wo);
   const actual = cost.trim() === '' ? null : Number(cost);
   const bad = actual != null && (isNaN(actual) || actual < 0);
+  const taken = spare.filter((p) => (used[p.id] ?? 0) > 0).map((p) => ({ productId: p.id, qty: used[p.id], name: p.name }));
+  const parts = [...taken.map((t) => `${t.qty} × ${t.name}`), extra.trim()].filter(Boolean).join(', ');
+  const setQty = (id: string, qty: number) => setUsed((u) => ({ ...u, [id]: Math.max(0, qty) }));
   return (
     <Modal
       open
@@ -130,7 +146,7 @@ export function CompleteRepairModal({ woId, onClose }: { woId: string | null; on
             icon={<CheckCircle2 size={18} />}
             disabled={bad || !outcome.trim()}
             onClick={() => {
-              if (notify(completeRepair(wo.id, { outcome: outcome.trim(), partsUsed: parts.trim(), actualCost: actual }), `${wo.id} completed — the next task is unlocked`)) onClose();
+              if (notify(completeRepair(wo.id, { outcome: outcome.trim(), partsUsed: parts, actualCost: actual, parts: taken }), `${wo.id} completed — the next task is unlocked`)) onClose();
             }}
           >
             Complete Repair
@@ -144,8 +160,36 @@ export function CompleteRepairModal({ woId, onClose }: { woId: string | null; on
       <Field label="Repair outcome / notes">
         <textarea className="input" rows={3} value={outcome} onChange={(e) => setOutcome(e.target.value)} />
       </Field>
-      <Field label="Parts used">
-        <input className="input" value={parts} onChange={(e) => setParts(e.target.value)} placeholder="e.g. Carbon brush set, drive belt" />
+      {spare.length > 0 && (
+        <div className="field">
+          <span className="field-label">Spare parts taken from stock</span>
+          <div className="parts-pick">
+            {spare.map((p) => {
+              const qty = used[p.id] ?? 0;
+              return (
+                <div key={p.id} className={cx('part-row', qty > 0 && 'on')}>
+                  <span className="grow">
+                    <b>{p.name}</b>
+                    <small>{p.stock <= 0 ? 'Out of stock' : `${p.stock} in stock · shelf ${p.shelf}`}</small>
+                  </span>
+                  <span className="stepper">
+                    <button type="button" onClick={() => setQty(p.id, qty - 1)} disabled={qty <= 0} aria-label={`One fewer ${p.name}`}>
+                      <Minus size={14} />
+                    </button>
+                    <b>{qty}</b>
+                    <button type="button" onClick={() => setQty(p.id, qty + 1)} disabled={qty >= p.stock} aria-label={`One more ${p.name}`}>
+                      <Plus size={14} />
+                    </button>
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+          <span className="field-hint">Parts picked here are deducted from the inventory when the repair is completed.</span>
+        </div>
+      )}
+      <Field label="Other parts used (not in the inventory)">
+        <input className="input" value={extra} onChange={(e) => setExtra(e.target.value)} placeholder="e.g. Power cord" />
       </Field>
       <Field label="Actual cost (USD)" error={bad ? 'Enter a valid amount.' : ''} hint={`Estimate was ${money(est, settings)}${actual != null && !bad && actual !== est ? ` · difference ${money(actual - est, settings)}` : ''}`}>
         <input className="input" inputMode="decimal" value={cost} onChange={(e) => setCost(e.target.value)} />
@@ -154,12 +198,15 @@ export function CompleteRepairModal({ woId, onClose }: { woId: string | null; on
   );
 }
 
-const histTone: Record<string, Tone> = { status: 'accent', technician: 'violet', price: 'amber', location: 'teal', work: 'green', note: 'neutral', approval: 'blue', override: 'red' };
+const histTone: Record<string, Tone> = { status: 'accent', technician: 'violet', price: 'amber', location: 'pink', work: 'green', note: 'neutral', approval: 'blue', override: 'red' };
 
 export default function WorkOrderDrawer({ id, onClose }: { id: string | null; onClose: () => void }) {
   const wo = useStore((s) => s.workOrders.find((w) => w.id === id));
   const { technicians, settings, setWOStatus, saveAssessment, sendEstimate, assignTechnician, setPriority, setDueDate, addTechNote } = useStore();
   const nav = useNavigate();
+  const me = useMe();
+  /** A technician can look at a Work Order but changes it only through their task list. */
+  const readOnly = me.role === 'Technician';
   const now = useNow(wo && isRunning(wo) ? 1000 : 30_000);
   const [tab, setTab] = useState<'summary' | 'assessment' | 'repair' | 'history'>('summary');
   const [decision, setDecision] = useState<'Approved' | 'Rejected' | null>(null);
@@ -296,6 +343,26 @@ export default function WorkOrderDrawer({ id, onClose }: { id: string | null; on
       break;
   }
 
+  if (readOnly) {
+    const mine = wo.technicianId === me.id && (wo.status === 'Queued' || wo.status === 'In Progress');
+    next = mine ? (
+      <Btn
+        variant="primary"
+        icon={<HardHat size={16} />}
+        onClick={() => {
+          onClose();
+          nav('/technicians');
+        }}
+      >
+        Open in my tasks
+      </Btn>
+    ) : (
+      <span className="pill-mini tone-neutral">
+        <Eye size={12} /> View only
+      </span>
+    );
+  }
+
   const history = [...wo.history].reverse().filter((h) => histFilter === 'all' || h.kind === histFilter || (histFilter === 'status' && (h.kind === 'work' || h.kind === 'approval' || h.kind === 'override')));
 
   return (
@@ -341,7 +408,7 @@ export default function WorkOrderDrawer({ id, onClose }: { id: string | null; on
             <div className="label-card">
               <QR value={wo.id} size={84} />
               <div className="grow">
-                <span className="eyebrow">Librax Work Order</span>
+                <span className="eyebrow">Librex Work Order</span>
                 <b className="label-id mono">{wo.id}</b>
                 <Barcode value={wo.id} height={38} />
               </div>
@@ -372,9 +439,11 @@ export default function WorkOrderDrawer({ id, onClose }: { id: string | null; on
                 </b>
                 {wo.status !== 'Picked Up' && (
                   <>
-                    <Btn size="sm" onClick={() => setMoving(true)}>
-                      Move
-                    </Btn>
+                    {!readOnly && (
+                      <Btn size="sm" onClick={() => setMoving(true)}>
+                        Move
+                      </Btn>
+                    )}
                     {wo.locationId && (
                       <Btn
                         size="sm"
@@ -406,7 +475,7 @@ export default function WorkOrderDrawer({ id, onClose }: { id: string | null; on
               <span className="eyebrow">Priority</span>
               <div className="row gap-sm">
                 <PriorityBadge id={wo.priority} />
-                <select className="input input-sm" value={wo.priority} onChange={(e) => setPriority(wo.id, e.target.value)} aria-label="Priority">
+                <select className="input input-sm" value={wo.priority} onChange={(e) => setPriority(wo.id, e.target.value)} aria-label="Priority" disabled={readOnly}>
                   {settings.priorities.map((p) => (
                     <option key={p.id} value={p.id}>
                       {p.label}
@@ -417,12 +486,12 @@ export default function WorkOrderDrawer({ id, onClose }: { id: string | null; on
             </div>
             <div className="detail">
               <span className="eyebrow">Due date</span>
-              <input className="input input-sm" type="date" value={dateInput(wo.dueDate)} onChange={(e) => e.target.value && setDueDate(wo.id, new Date(`${e.target.value}T18:00:00`).toISOString())} aria-label="Due date" />
+              <input className="input input-sm" type="date" value={dateInput(wo.dueDate)} onChange={(e) => e.target.value && setDueDate(wo.id, new Date(`${e.target.value}T18:00:00`).toISOString())} aria-label="Due date" disabled={readOnly} />
               {isOverdue(wo) && <small className="text-red">Overdue</small>}
             </div>
             <div className="detail">
-              <span className="eyebrow">Repair status · editable for the demo</span>
-              <select className="input input-sm" value={wo.status} onChange={(e) => status(e.target.value as RepairStatus)} aria-label="Repair status">
+              <span className="eyebrow">{readOnly ? 'Repair status' : 'Repair status · editable for the demo'}</span>
+              <select className="input input-sm" value={wo.status} onChange={(e) => status(e.target.value as RepairStatus)} aria-label="Repair status" disabled={readOnly}>
                 {REPAIR_STATUSES.map((s) => (
                   <option key={s}>{s}</option>
                 ))}
@@ -472,7 +541,12 @@ export default function WorkOrderDrawer({ id, onClose }: { id: string | null; on
       )}
 
       {tab === 'assessment' && (
-        <div className="stack">
+        <fieldset className="stack plain" disabled={readOnly}>
+          {readOnly && (
+            <p className="info-line">
+              <Eye size={15} /> View only. The assessment, estimate and customer decision are recorded by the manager.
+            </p>
+          )}
           <div className="grid-2">
             <Field label="Diagnosis">
               <textarea className="input" rows={3} value={draft.diagnosis} onChange={(e) => patchDraft({ diagnosis: e.target.value })} placeholder="What did the technician find?" />
@@ -488,7 +562,7 @@ export default function WorkOrderDrawer({ id, onClose }: { id: string | null; on
           <div className="estimate">
             <div className="row between">
               <h4 className="sub">Estimate line items</h4>
-              <div className="row gap-sm wrap">
+              <div className="row gap-sm wrap" hidden={readOnly}>
                 {(['Parts', 'Labor', 'Other'] as const).map((k) => (
                   <Btn key={k} size="sm" icon={<Plus size={14} />} onClick={() => patchDraft({ estimate: [...draft.estimate, { id: uid('li'), kind: k, description: '', amount: 0 }] })}>
                     {k}
@@ -519,7 +593,7 @@ export default function WorkOrderDrawer({ id, onClose }: { id: string | null; on
               </span>
               <b>Estimated total {money(draftTotal, settings)}</b>
             </div>
-            <div className="row right gap-sm">
+            <div className="row right gap-sm" hidden={readOnly}>
               {dirty && <span className="small muted">Unsaved changes</span>}
               <Btn variant="primary" icon={<Check size={16} />} disabled={!dirty && !['Received', 'Waiting for Assessment'].includes(wo.status)} onClick={save}>
                 {['Received', 'Waiting for Assessment'].includes(wo.status) ? 'Save and complete assessment' : 'Save assessment'}
@@ -544,7 +618,7 @@ export default function WorkOrderDrawer({ id, onClose }: { id: string | null; on
                 </div>
               </div>
             ))}
-            {wo.status === 'Awaiting Customer Approval' && (
+            {wo.status === 'Awaiting Customer Approval' && !readOnly && (
               <div className="row gap-sm wrap" style={{ marginTop: 12 }}>
                 <Btn variant="primary" icon={<ThumbsUp size={16} />} onClick={() => setDecision('Approved')}>
                   Customer approved
@@ -555,7 +629,7 @@ export default function WorkOrderDrawer({ id, onClose }: { id: string | null; on
               </div>
             )}
           </div>
-        </div>
+        </fieldset>
       )}
 
       {tab === 'repair' && (
@@ -604,7 +678,7 @@ export default function WorkOrderDrawer({ id, onClose }: { id: string | null; on
               <p className="pre">{wo.techNotes || '—'}</p>
             </div>
           </div>
-          <div className="note-add">
+          <div className="note-add" hidden={readOnly && wo.technicianId !== me.id}>
             <input className="input" value={note} onChange={(e) => setNote(e.target.value)} placeholder="Add a technician note…" />
             <Btn icon={<MessageSquarePlus size={16} />} disabled={!note.trim()} onClick={() => (addTechNote(wo.id, note.trim()), setNote(''), toast('Note added'))}>
               Add note
