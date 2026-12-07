@@ -101,7 +101,7 @@ export default function Overview() {
   );
 
   const low = products.filter(isLowStock).sort((a, b) => a.stock - b.stock);
-  const items = activity.filter((a) => feed === 'all' || a.area === feed).slice(0, 12);
+  const items = activity.filter((a) => feed === 'all' || a.area === feed).slice(0, 8);
   const hour = new Date().getHours();
   const greeting = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
 
@@ -235,18 +235,7 @@ export default function Overview() {
           )}
         </Card>
 
-        <Card eyebrow={`Last ${days} days`} title="Referrals, sales and repairs per day" className="b8">
-          <Columns
-            data={perDay}
-            legend={[
-              { label: 'Referrals', color: toneColor.accent },
-              { label: 'Sales', color: toneColor.green },
-              { label: 'Repairs completed', color: toneColor.amber },
-            ]}
-            onClick={(_, key) => nav(key === 'Referrals' ? '/referrals' : key === 'Sales' ? '/inventory?tab=sales' : '/reports')}
-          />
-        </Card>
-
+        {/* Activity comes before the chart so that on narrower screens it pairs with the inventory card instead of sitting alone */}
         <Card
           eyebrow="Live"
           title="Activity"
@@ -288,6 +277,19 @@ export default function Overview() {
               ))}
             </ul>
           )}
+        </Card>
+
+        <Card eyebrow={`Last ${days} days`} title="Referrals, sales and repairs per day" className="b8">
+          <Columns
+            data={perDay}
+            height={260}
+            legend={[
+              { label: 'Referrals', color: toneColor.accent },
+              { label: 'Sales', color: toneColor.green },
+              { label: 'Repairs completed', color: toneColor.amber },
+            ]}
+            onClick={(_, key) => nav(key === 'Referrals' ? '/referrals' : key === 'Sales' ? '/inventory?tab=sales' : '/reports')}
+          />
         </Card>
       </div>
     </div>

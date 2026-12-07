@@ -231,6 +231,17 @@ function Shell() {
     window.scrollTo(0, 0);
   }, [loc.pathname]);
   useEffect(() => localStorage.setItem('librex-nav', wide ? 'wide' : 'compact'), [wide]);
+  // flag the document once the page has scrolled, so the top bar can turn solid (see .topbar-shade)
+  useEffect(() => {
+    const root = document.documentElement;
+    const onScroll = () => root.classList.toggle('scrolled', window.scrollY > 4);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      root.classList.remove('scrolled');
+    };
+  }, []);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
@@ -290,6 +301,7 @@ function Shell() {
       </aside>
 
       <div className="main">
+        <div className="topbar-shade" aria-hidden />
         <header className="topbar">
           <Link to={homeFor(me.role)} className="only-mobile" aria-label="Librex Operations home">
             <DropMark size={26} />
