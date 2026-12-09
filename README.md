@@ -1,6 +1,6 @@
 # Librex Operations — front-end demo
 
-A clickable demo of one platform for Librex: referrals and sales follow-up for Retalo, a product inventory with sales, and the repair workshop and warehouse.
+A clickable demo of one platform for Librex: referrals and sales follow-up for Ritello, a product inventory with sales, and the repair workshop and warehouse.
 
 It is front-end only. There is no backend, login or integration. All data is sample data kept in the browser's `localStorage`, and calls, messages, payments, barcodes and QR codes are simulated.
 

@@ -217,7 +217,7 @@ export default function Warehouse() {
                               <TypeIcon type={w.type} size={14} />
                               {w.id.replace('LBX-', '')}
                             </span>
-                            <small>{w.model.replace('Retalo ', '')}</small>
+                            <small>{w.model.replace('Ritello ', '')}</small>
                             <em>{w.status}</em>
                           </span>
                         ) : (

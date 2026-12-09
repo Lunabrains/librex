@@ -245,7 +245,7 @@ export default function ReferralForm({ kiosk, onDone }: { kiosk?: boolean; onDon
 
       <label className="check">
         <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
-        <span>The people I am referring are happy to be contacted by Librex about Retalo. (optional)</span>
+        <span>The people I am referring are happy to be contacted by Librex about Ritello. (optional)</span>
       </label>
 
       <div className="form-foot">
@@ -288,7 +288,7 @@ export function KioskReferral() {
           <span className="brand-tile">
             <DropMark size={26} />
           </span>
-          <Wordmark sub="Retalo referrals" />
+          <Wordmark sub="Ritello referrals" />
         </div>
         <Link to="/" className="btn btn-ghost btn-sm">
           <ArrowLeft size={16} />
@@ -299,7 +299,7 @@ export function KioskReferral() {
         <section className="kiosk-intro">
           <div className="eyebrow">Tonight’s dinner</div>
           <h1>
-            Know someone who would love <em>Retalo</em>?
+            Know someone who would love <em>Ritello</em>?
           </h1>
           <p>Share their name and number. A Librex Sales Representative will reach out personally — and a qualifying referral can earn you a thank-you gift.</p>
           <div className="kiosk-qr glass">

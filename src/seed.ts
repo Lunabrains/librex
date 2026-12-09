@@ -31,7 +31,7 @@ export function defaultSettings(): Settings {
     defaultRepId: 'round-robin',
     autoGiftOnWon: true,
     giftRule:
-      'Demo rule: a referral gift becomes "Pending" for review when the referred person reaches Deal Won (purchased Retalo). A manager then approves and issues it. Eligibility rules are not final — every status can be edited by hand.',
+      'Demo rule: a referral gift becomes "Pending" for review when the referred person reaches Deal Won (purchased Ritello). A manager then approves and issues it. Eligibility rules are not final — every status can be edited by hand.',
     priorities: [
       { id: 'urgent', label: 'Urgent' },
       { id: 'high', label: 'High' },
@@ -79,21 +79,21 @@ export function defaultProducts(): Product[] {
     active: true,
   });
   return [
-    p('p_pro_s2', 'RT-M-PS2', 'Retalo Pro S2', 'Machine', 2400, 1450, 6, 3, 'S1', 'Flagship Retalo cleaning system with the full attachment set.'),
-    p('p_pro_s1', 'RT-M-PS1', 'Retalo Pro S1', 'Machine', 1900, 1150, 4, 2, 'S1', 'Previous-generation Pro system, same motor platform.'),
-    p('p_home', 'RT-M-HOM', 'Retalo Home', 'Machine', 1350, 820, 2, 3, 'S2', 'Compact system for apartments.'),
-    p('p_x2', 'RT-I-SX2', 'Retalo Steam X2', 'Iron', 420, 240, 9, 4, 'S3', 'Steam iron with pressurised boiler.'),
-    p('p_x1', 'RT-I-SX1', 'Retalo Steam X1', 'Iron', 320, 180, 12, 4, 'S3', 'Everyday steam iron.'),
-    p('p_press', 'RT-I-P300', 'Retalo Press 300', 'Iron', 540, 310, 0, 2, 'S4', 'Ironing press for linens.'),
-    p('p_hepa', 'RT-A-HEPA', 'HEPA filter cartridge', 'Accessory', 45, 18, 34, 12, 'S5', 'Replacement filter, fits every Retalo machine.'),
+    p('p_pro_s2', 'RT-M-PS2', 'Ritello Pro S2', 'Machine', 2400, 1450, 6, 3, 'S1', 'Flagship Ritello cleaning system with the full attachment set.'),
+    p('p_pro_s1', 'RT-M-PS1', 'Ritello Pro S1', 'Machine', 1900, 1150, 4, 2, 'S1', 'Previous-generation Pro system, same motor platform.'),
+    p('p_home', 'RT-M-HOM', 'Ritello Home', 'Machine', 1350, 820, 2, 3, 'S2', 'Compact system for apartments.'),
+    p('p_x2', 'RT-I-SX2', 'Ritello Steam X2', 'Iron', 420, 240, 9, 4, 'S3', 'Steam iron with pressurised boiler.'),
+    p('p_x1', 'RT-I-SX1', 'Ritello Steam X1', 'Iron', 320, 180, 12, 4, 'S3', 'Everyday steam iron.'),
+    p('p_press', 'RT-I-P300', 'Ritello Press 300', 'Iron', 540, 310, 0, 2, 'S4', 'Ironing press for linens.'),
+    p('p_hepa', 'RT-A-HEPA', 'HEPA filter cartridge', 'Accessory', 45, 18, 34, 12, 'S5', 'Replacement filter, fits every Ritello machine.'),
     p('p_brush', 'RT-A-BRSH', 'Upholstery brush set', 'Accessory', 60, 24, 15, 6, 'S5', 'Three brushes for sofas, mattresses and curtains.'),
     p('p_hose', 'RT-A-HOSE', 'Flexible hose 2 m', 'Accessory', 85, 38, 5, 5, 'S6', 'Replacement hose with swivel handle.'),
     p('p_aroma', 'RT-C-AROM', 'Aroma pack (4 scents)', 'Consumable', 18, 6, 48, 20, 'S7', 'Fragrance drops for the water basin.'),
     p('p_descale', 'RT-C-DESC', 'Descaler 500 ml', 'Consumable', 12, 4, 7, 15, 'S7', 'Descaling liquid for irons and boilers.'),
-    p('p_sp_brush', 'SP-M-CBR', 'Motor carbon brush set', 'Spare part', 38, 14, 11, 6, 'P1', 'Workshop spare part for Retalo machines.'),
-    p('p_sp_belt', 'SP-M-BLT', 'Drive belt and gasket', 'Spare part', 22, 8, 3, 5, 'P1', 'Workshop spare part for Retalo machines.'),
-    p('p_sp_thermo', 'SP-I-THR', 'Thermostat assembly', 'Spare part', 18, 7, 9, 4, 'P2', 'Workshop spare part for Retalo irons.'),
-    p('p_sp_seal', 'SP-I-SEL', 'Steam valve seal kit', 'Spare part', 9, 3, 22, 8, 'P2', 'Workshop spare part for Retalo irons.'),
+    p('p_sp_brush', 'SP-M-CBR', 'Motor carbon brush set', 'Spare part', 38, 14, 11, 6, 'P1', 'Workshop spare part for Ritello machines.'),
+    p('p_sp_belt', 'SP-M-BLT', 'Drive belt and gasket', 'Spare part', 22, 8, 3, 5, 'P1', 'Workshop spare part for Ritello machines.'),
+    p('p_sp_thermo', 'SP-I-THR', 'Thermostat assembly', 'Spare part', 18, 7, 9, 4, 'P2', 'Workshop spare part for Ritello irons.'),
+    p('p_sp_seal', 'SP-I-SEL', 'Steam valve seal kit', 'Spare part', 9, 3, 22, 8, 'P2', 'Workshop spare part for Ritello irons.'),
   ];
 }
 
@@ -107,7 +107,7 @@ export function defaultLocations(): WLocation[] {
     l.state = state;
     l.note = note;
   };
-  set('D2', 'reserved', 'Reserved for an incoming Retalo Pro S2 (expected tomorrow)');
+  set('D2', 'reserved', 'Reserved for an incoming Ritello Pro S2 (expected tomorrow)');
   set('D5', 'blocked', 'Shelf bracket being replaced');
   return out;
 }
@@ -148,8 +148,8 @@ export function seed(): Data {
     return d.toISOString();
   };
   const events: DinnerEvent[] = [
-    { id: 'ev_1', name: 'Retalo dinner — Jounieh', date: evAt(21), location: 'Jounieh', host: 'Rita Abou Jaoude' },
-    { id: 'ev_2', name: 'Retalo showcase dinner — Achrafieh', date: evAt(12), location: 'Achrafieh, Beirut', host: 'Samar Tannous' },
+    { id: 'ev_1', name: 'Ritello dinner — Jounieh', date: evAt(21), location: 'Jounieh', host: 'Rita Abou Jaoude' },
+    { id: 'ev_2', name: 'Ritello showcase dinner — Achrafieh', date: evAt(12), location: 'Achrafieh, Beirut', host: 'Samar Tannous' },
     { id: 'ev_3', name: 'Family dinner — Zahle', date: evAt(6), location: 'Zahle', host: 'Lina Chahine' },
     { id: 'ev_4', name: 'Hosted dinner — Byblos', date: evAt(2), location: 'Byblos', host: 'Nour El Hage' },
     { id: 'ev_5', name: 'Showroom evening — Dbayeh', date: evAt(-4), location: 'Librex showroom, Dbayeh', host: 'Librex team' },
@@ -219,7 +219,7 @@ export function seed(): Data {
       meetings: [],
       nextFollowUp: null,
       giftStatus: gifts[i] ?? 'Not qualified',
-      giftNote: gifts[i] ? 'Referred person purchased Retalo.' : '',
+      giftNote: gifts[i] ? 'Referred person purchased Ritello.' : '',
       outcomeReason: '',
       timeline: [{ id: id('tl'), at: iso(created), text: `Lead created from referral by ${refName} at ${ev.name}`, kind: 'system' }],
     };
@@ -229,7 +229,7 @@ export function seed(): Data {
     let cursor = created;
     if (reached >= 1) {
       cursor = Math.min(created + 20 * HOUR, now - 3 * HOUR);
-      lead.calls.push({ id: id('call'), at: iso(cursor), outcome: 'Reached — interested', note: 'Introduced Retalo and confirmed interest in a demonstration.', by: rep.name });
+      lead.calls.push({ id: id('call'), at: iso(cursor), outcome: 'Reached — interested', note: 'Introduced Ritello and confirmed interest in a demonstration.', by: rep.name });
       lead.timeline.push({ id: id('tl'), at: iso(cursor), text: `First call logged by ${rep.name} — moved to Contacted`, kind: 'call' });
       lead.stageChangedAt = iso(cursor);
       activity.push({ id: id('act'), at: iso(cursor), area: 'crm', text: `${rep.name} logged the first call with ${name}`, ref: { kind: 'lead', id: lead.id } });
@@ -245,7 +245,7 @@ export function seed(): Data {
       const m = new Date(closed ? Math.min(cursor + 3 * DAY, now - DAY) : now + ((i % 4) + 1) * DAY);
       m.setHours(19, 30, 0, 0);
       const kind = i % 2 === 0 ? 'Dinner invitation' : 'Home demonstration';
-      lead.meetings.push({ id: id('mt'), at: m.toISOString(), kind, status: closed ? 'Completed' : 'Scheduled', note: closed ? 'Full Retalo demonstration completed.' : '' });
+      lead.meetings.push({ id: id('mt'), at: m.toISOString(), kind, status: closed ? 'Completed' : 'Scheduled', note: closed ? 'Full Ritello demonstration completed.' : '' });
       lead.timeline.push({ id: id('tl'), at: iso(setAt), text: `${kind} scheduled for ${m.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })} — moved to Meeting`, kind: 'meeting' });
       lead.stageChangedAt = iso(setAt);
       cursor = closed ? m.getTime() : setAt;
@@ -253,7 +253,7 @@ export function seed(): Data {
     }
     if (stage === 'Deal Won' || stage === 'Deal Lost') {
       cursor = Math.min(cursor + 20 * HOUR, now - HOUR * (i + 2));
-      lead.outcomeReason = stage === 'Deal Won' ? 'Purchased Retalo Pro S2 after the demonstration.' : lostReasons[i % 2];
+      lead.outcomeReason = stage === 'Deal Won' ? 'Purchased Ritello Pro S2 after the demonstration.' : lostReasons[i % 2];
       lead.timeline.push({ id: id('tl'), at: iso(cursor), text: `Marked ${stage} — ${lead.outcomeReason}`, kind: 'stage' });
       lead.stageChangedAt = iso(cursor);
       activity.push({ id: id('act'), at: iso(cursor), area: 'crm', text: `${name} marked ${stage} by ${rep.name}`, ref: { kind: 'lead', id: lead.id } });
@@ -306,23 +306,23 @@ export function seed(): Data {
   ];
   const ironIssues = ['No steam output', 'Leaking water from the soleplate', 'Does not heat up', 'Thermostat stuck on maximum'];
   const S: Spec[] = [
-    { n: 1058, cust: 'Antoine Sarkis', type: 'Machine', model: 'Retalo Pro S2', issue: machineIssues[3], status: 'Received', d: 0.1, pr: 'normal', loc: 'A1' },
-    { n: 1057, cust: 'Nada Khattar', type: 'Machine', model: 'Retalo Home', issue: machineIssues[0], status: 'Waiting for Assessment', d: 1.2, pr: 'normal', loc: 'A2' },
-    { n: 1054, cust: 'Imad Ghanem', type: 'Machine', model: 'Retalo Pro S2', issue: machineIssues[2], status: 'Assessment Complete', d: 2.3, pr: 'high', loc: 'A4' },
-    { n: 1051, cust: 'Souad Barakat', type: 'Machine', model: 'Retalo Pro S1', issue: machineIssues[1], status: 'Awaiting Customer Approval', d: 4.1, pr: 'normal', loc: 'B1' },
-    { n: 1046, cust: 'Fouad Chidiac', type: 'Machine', model: 'Retalo Home', issue: machineIssues[4], status: 'Awaiting Customer Approval', d: 9.4, pr: 'low', loc: 'B2' },
-    { n: 1049, cust: 'Mona Salameh', type: 'Machine', model: 'Retalo Pro S2', issue: machineIssues[0], status: 'Queued', d: 5.2, pr: 'high', loc: 'B3', q: 1 },
-    { n: 1047, cust: 'Pierre Awad', type: 'Machine', model: 'Retalo Pro S2', issue: machineIssues[1], status: 'In Progress', d: 6.3, pr: 'urgent', loc: 'B4', q: 0 },
-    { n: 1052, cust: 'Rania Hobeika', type: 'Machine', model: 'Retalo Home', issue: machineIssues[2], status: 'Queued', d: 3.2, pr: 'normal', loc: 'A5', q: 2 },
-    { n: 1044, cust: 'Kamal Yazbek', type: 'Machine', model: 'Retalo Pro S1', issue: machineIssues[4], status: 'Repair Complete', d: 7.1, pr: 'normal', loc: 'C1', doneH: 2, workMin: 95 },
-    { n: 1041, cust: 'Joumana Lahoud', type: 'Machine', model: 'Retalo Pro S2', issue: machineIssues[0], status: 'Ready for Pickup', d: 10.2, pr: 'normal', loc: 'C2', doneH: 27, workMin: 140 },
-    { n: 1059, cust: 'Sabine Corm', type: 'Iron', model: 'Retalo Steam X1', issue: ironIssues[0], status: 'Received', d: 0.05, pr: 'normal', loc: null },
-    { n: 1056, cust: 'Ghada Nakhle', type: 'Iron', model: 'Retalo Press 300', issue: ironIssues[2], status: 'Waiting for Assessment', d: 2.1, pr: 'normal', loc: 'C3' },
-    { n: 1053, cust: 'Wissam Abboud', type: 'Iron', model: 'Retalo Steam X1', issue: ironIssues[1], status: 'Awaiting Customer Approval', d: 3.3, pr: 'normal', loc: 'C4' },
-    { n: 1055, cust: 'Hiba Fares', type: 'Iron', model: 'Retalo Steam X2', issue: ironIssues[3], status: 'Queued', d: 2.2, pr: 'urgent', loc: 'C5', q: 0 },
-    { n: 1050, cust: 'Marwan Tohme', type: 'Iron', model: 'Retalo Press 300', issue: ironIssues[0], status: 'Queued', d: 4.3, pr: 'normal', loc: 'B5', q: 1 },
-    { n: 1048, cust: 'Lara Mikhael', type: 'Iron', model: 'Retalo Steam X1', issue: ironIssues[2], status: 'Rejected', d: 5.4, pr: 'low', loc: 'A3' },
-    { n: 1045, cust: 'Nabil Ghosn', type: 'Iron', model: 'Retalo Steam X2', issue: ironIssues[1], status: 'Repair Complete', d: 6.2, pr: 'high', loc: 'D1', doneH: 4, workMin: 55 },
+    { n: 1058, cust: 'Antoine Sarkis', type: 'Machine', model: 'Ritello Pro S2', issue: machineIssues[3], status: 'Received', d: 0.1, pr: 'normal', loc: 'A1' },
+    { n: 1057, cust: 'Nada Khattar', type: 'Machine', model: 'Ritello Home', issue: machineIssues[0], status: 'Waiting for Assessment', d: 1.2, pr: 'normal', loc: 'A2' },
+    { n: 1054, cust: 'Imad Ghanem', type: 'Machine', model: 'Ritello Pro S2', issue: machineIssues[2], status: 'Assessment Complete', d: 2.3, pr: 'high', loc: 'A4' },
+    { n: 1051, cust: 'Souad Barakat', type: 'Machine', model: 'Ritello Pro S1', issue: machineIssues[1], status: 'Awaiting Customer Approval', d: 4.1, pr: 'normal', loc: 'B1' },
+    { n: 1046, cust: 'Fouad Chidiac', type: 'Machine', model: 'Ritello Home', issue: machineIssues[4], status: 'Awaiting Customer Approval', d: 9.4, pr: 'low', loc: 'B2' },
+    { n: 1049, cust: 'Mona Salameh', type: 'Machine', model: 'Ritello Pro S2', issue: machineIssues[0], status: 'Queued', d: 5.2, pr: 'high', loc: 'B3', q: 1 },
+    { n: 1047, cust: 'Pierre Awad', type: 'Machine', model: 'Ritello Pro S2', issue: machineIssues[1], status: 'In Progress', d: 6.3, pr: 'urgent', loc: 'B4', q: 0 },
+    { n: 1052, cust: 'Rania Hobeika', type: 'Machine', model: 'Ritello Home', issue: machineIssues[2], status: 'Queued', d: 3.2, pr: 'normal', loc: 'A5', q: 2 },
+    { n: 1044, cust: 'Kamal Yazbek', type: 'Machine', model: 'Ritello Pro S1', issue: machineIssues[4], status: 'Repair Complete', d: 7.1, pr: 'normal', loc: 'C1', doneH: 2, workMin: 95 },
+    { n: 1041, cust: 'Joumana Lahoud', type: 'Machine', model: 'Ritello Pro S2', issue: machineIssues[0], status: 'Ready for Pickup', d: 10.2, pr: 'normal', loc: 'C2', doneH: 27, workMin: 140 },
+    { n: 1059, cust: 'Sabine Corm', type: 'Iron', model: 'Ritello Steam X1', issue: ironIssues[0], status: 'Received', d: 0.05, pr: 'normal', loc: null },
+    { n: 1056, cust: 'Ghada Nakhle', type: 'Iron', model: 'Ritello Press 300', issue: ironIssues[2], status: 'Waiting for Assessment', d: 2.1, pr: 'normal', loc: 'C3' },
+    { n: 1053, cust: 'Wissam Abboud', type: 'Iron', model: 'Ritello Steam X1', issue: ironIssues[1], status: 'Awaiting Customer Approval', d: 3.3, pr: 'normal', loc: 'C4' },
+    { n: 1055, cust: 'Hiba Fares', type: 'Iron', model: 'Ritello Steam X2', issue: ironIssues[3], status: 'Queued', d: 2.2, pr: 'urgent', loc: 'C5', q: 0 },
+    { n: 1050, cust: 'Marwan Tohme', type: 'Iron', model: 'Ritello Press 300', issue: ironIssues[0], status: 'Queued', d: 4.3, pr: 'normal', loc: 'B5', q: 1 },
+    { n: 1048, cust: 'Lara Mikhael', type: 'Iron', model: 'Ritello Steam X1', issue: ironIssues[2], status: 'Rejected', d: 5.4, pr: 'low', loc: 'A3' },
+    { n: 1045, cust: 'Nabil Ghosn', type: 'Iron', model: 'Ritello Steam X2', issue: ironIssues[1], status: 'Repair Complete', d: 6.2, pr: 'high', loc: 'D1', doneH: 4, workMin: 55 },
   ];
   const pastCustomers = ['Aline Hayek', 'Samir Fayad', 'Josiane Kanaan', 'Tarek Zein', 'Roula Asmar', 'Fares Bou Saab', 'Noha Karam', 'Jad Sawaya', 'Mireille Akl', 'Habib Rached', 'Zeina Ammar', 'Camille Estephan'];
   pastCustomers.forEach((cust, i) => {
@@ -333,7 +333,7 @@ export function seed(): Data {
       n: 1020 + i,
       cust,
       type,
-      model: type === 'Iron' ? (i % 2 ? 'Retalo Steam X1' : 'Retalo Press 300') : i % 2 ? 'Retalo Home' : 'Retalo Pro S2',
+      model: type === 'Iron' ? (i % 2 ? 'Ritello Steam X1' : 'Ritello Press 300') : i % 2 ? 'Ritello Home' : 'Ritello Pro S2',
       issue: type === 'Iron' ? ironIssues[i % ironIssues.length] : machineIssues[i % machineIssues.length],
       status: 'Picked Up',
       d: doneDays + turn,
@@ -404,7 +404,7 @@ export function seed(): Data {
       customerName: s.cust,
       customerPhone: `+961 ${prefixes[(i + 2) % prefixes.length]} ${100 + ((i * 211) % 900)} ${100 + ((i * 97) % 900)}`,
       type: s.type,
-      brand: 'Retalo',
+      brand: 'Ritello',
       model: s.model,
       serial: `RT${isIron ? 'I' : 'M'}-${(48200 + s.n * 7).toString()}`,
       receivedAt: iso(rec),
@@ -467,7 +467,7 @@ export function seed(): Data {
     activity.push({ id: id('act'), at: sale.at, area: 'inventory', text: `Sale ${sale.id} — ${sale.items.map((i) => `${i.qty} × ${i.name}`).join(', ')} to ${customerName}`, ref: { kind: 'sale', id: sale.id } });
     return sale;
   };
-  // every Deal Won lead bought a Retalo machine
+  // every Deal Won lead bought a Ritello machine
   const wonProducts = ['p_pro_s2', 'p_pro_s2', 'p_home'];
   leads
     .filter((l) => l.stage === 'Deal Won')

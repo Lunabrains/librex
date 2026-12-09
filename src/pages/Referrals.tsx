@@ -325,7 +325,7 @@ export default function Referrals() {
 
       <Modal open={rules} onClose={() => setRules(false)} title="How the referral gift works" eyebrow="Demo explanation" size="sm" footer={<Link to="/settings" className="btn btn-soft btn-md"><span>Edit in Settings</span></Link>}>
         <p>
-          Guests at a Retalo dinner can refer people they know. Librex may thank them with a <b>{money(settings.giftValue, settings)}</b> gift for a qualifying referral.
+          Guests at a Ritello dinner can refer people they know. Librex may thank them with a <b>{money(settings.giftValue, settings)}</b> gift for a qualifying referral.
         </p>
         <ul className="plain-list">
           <li>

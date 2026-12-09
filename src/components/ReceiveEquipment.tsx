@@ -6,8 +6,8 @@ import type { EquipmentType, WorkOrder } from '../types';
 import { Barcode, Btn, Field, Modal, QR, toast, useOpeners } from '../ui';
 
 const MODELS: Record<EquipmentType, string[]> = {
-  Machine: ['Retalo Pro S2', 'Retalo Pro S1', 'Retalo Home'],
-  Iron: ['Retalo Steam X2', 'Retalo Steam X1', 'Retalo Press 300'],
+  Machine: ['Ritello Pro S2', 'Ritello Pro S1', 'Ritello Home'],
+  Iron: ['Ritello Steam X2', 'Ritello Steam X1', 'Ritello Press 300'],
 };
 
 export default function ReceiveEquipment({ open, onClose }: { open: boolean; onClose: () => void }) {
@@ -19,7 +19,7 @@ export default function ReceiveEquipment({ open, onClose }: { open: boolean; onC
     customerName: '',
     customerPhone: '',
     type: 'Machine' as EquipmentType,
-    brand: 'Retalo',
+    brand: 'Ritello',
     model: MODELS.Machine[0],
     serial: '',
     issue: '',

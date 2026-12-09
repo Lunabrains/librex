@@ -336,7 +336,7 @@ export default function Reports() {
                   { label: 'New Lead (all leads)', value: total, display: pct(total), tone: stageTone['New Lead'], onClick: () => setRecords({ title: 'All leads in the period', leads: ls }) },
                   { label: 'Reached Contacted', value: contacted, display: pct(contacted), tone: stageTone.Contacted, onClick: () => setRecords({ title: 'Leads that were contacted', leads: ls.filter((l) => l.stage !== 'New Lead') }) },
                   { label: 'Reached Meeting', value: meeting, display: pct(meeting), tone: stageTone.Meeting, onClick: () => setRecords({ title: 'Leads that reached a meeting', leads: ls.filter((l) => l.stage === 'Meeting' || l.stage === 'Deal Won' || l.meetings.length > 0) }) },
-                  { label: 'Deal Won', value: won, display: pct(won), tone: stageTone['Deal Won'], onClick: () => setRecords({ title: 'Deal Won — purchased Retalo', leads: ls.filter((l) => l.stage === 'Deal Won') }) },
+                  { label: 'Deal Won', value: won, display: pct(won), tone: stageTone['Deal Won'], onClick: () => setRecords({ title: 'Deal Won — purchased Ritello', leads: ls.filter((l) => l.stage === 'Deal Won') }) },
                   { label: 'Deal Lost', value: lost, display: pct(lost), tone: stageTone['Deal Lost'], onClick: () => setRecords({ title: 'Deal Lost', leads: ls.filter((l) => l.stage === 'Deal Lost') }) },
                 ]}
               />

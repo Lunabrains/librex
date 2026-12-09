@@ -153,6 +153,20 @@ export function personaPatch(value: string): Partial<Settings> {
   return { role: 'Manager' };
 }
 
+/**
+ * The product name was first spelled "Retalo" in this demo. Rewrites that old
+ * spelling wherever it sits in data already saved in a visitor's browser
+ * (product names, models, event names, notes, activity text), so nobody keeps
+ * seeing it after the correction and no saved demo data has to be thrown away.
+ */
+const OLD_BRAND = /Retalo/g;
+function renameBrand<T>(value: T): T {
+  if (typeof value === 'string') return value.replace(OLD_BRAND, 'Ritello') as T;
+  if (Array.isArray(value)) return value.map(renameBrand) as T;
+  if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, renameBrand(v)])) as T;
+  return value;
+}
+
 export const useStore = create<Store>()(
   persist(
     (set, get) => {
@@ -332,7 +346,7 @@ export const useStore = create<Store>()(
               const date = new Date(`${input.newEventDate}T20:00:00`);
               const ev = {
                 id: uid('ev'),
-                name: `Retalo dinner — ${date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}`,
+                name: `Ritello dinner — ${date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}`,
                 date: date.toISOString(),
                 location: 'To be confirmed',
                 host: input.referrerName,
@@ -399,12 +413,12 @@ export const useStore = create<Store>()(
               l.nextFollowUp = null;
             }
             tl(l, 'stage', `Moved from ${from} to ${stage}${reason ? ` — ${reason}` : ''}`);
-            log(d, 'crm', `${l.name} moved to ${stage}${stage === 'Deal Won' ? ' (purchased Retalo)' : ''}`, { kind: 'lead', id });
+            log(d, 'crm', `${l.name} moved to ${stage}${stage === 'Deal Won' ? ' (purchased Ritello)' : ''}`, { kind: 'lead', id });
             if (stage === 'Deal Won' && d.settings.autoGiftOnWon && l.giftStatus === 'Not qualified') {
               l.giftStatus = 'Pending';
               l.giftNote = 'Set automatically by the demo rule when the deal was won. Review before approving.';
               tl(l, 'gift', `Referral gift for ${l.referrerName} set to Pending (demo rule: Deal Won)`);
-              log(d, 'referral', `Referral gift for ${l.referrerName} is pending review (${l.name} purchased Retalo)`, { kind: 'lead', id });
+              log(d, 'referral', `Referral gift for ${l.referrerName} is pending review (${l.name} purchased Ritello)`, { kind: 'lead', id });
             }
           }),
         logCall: (id, outcome, note) =>
@@ -522,7 +536,7 @@ export const useStore = create<Store>()(
               customerName: input.customerName.trim(),
               customerPhone: formatPhone(input.customerPhone),
               type: input.type,
-              brand: input.brand.trim() || 'Retalo',
+              brand: input.brand.trim() || 'Ritello',
               model: input.model.trim(),
               serial: input.serial.trim(),
               receivedAt: at,
@@ -795,6 +809,9 @@ export const useStore = create<Store>()(
     },
     {
       name: 'librex-operations-demo-v2',
+      // Version 1 corrects the product spelling in saved data (see renameBrand above).
+      version: 1,
+      migrate: (persisted) => renameBrand(persisted) as Store,
       partialize: (s) => Object.fromEntries(DATA_KEYS.map((k) => [k, s[k]])) as unknown as Store,
     },
   ),

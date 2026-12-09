@@ -146,7 +146,7 @@ export default function CRM() {
       ) : view === 'board' ? (
         <>
           <p className="small muted board-hint">
-            <GripVertical size={14} /> Drag a card to another column, or use “Move to” on the card. <b>Deal Won</b> means the referred person purchased Retalo.
+            <GripVertical size={14} /> Drag a card to another column, or use “Move to” on the card. <b>Deal Won</b> means the referred person purchased Ritello.
           </p>
           <div className="kanban">
             {STAGES.map((s) => {
@@ -215,7 +215,7 @@ export default function CRM() {
                               </span>
                             ) : s === 'Deal Won' ? (
                               <span className="pill-mini tone-green">
-                                <Trophy size={12} /> Purchased Retalo
+                                <Trophy size={12} /> Purchased Ritello
                               </span>
                             ) : (
                               <span />

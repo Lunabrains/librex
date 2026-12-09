@@ -495,7 +495,7 @@ function AddProduct({ open, onClose }: { open: boolean; onClose: () => void }) {
     >
       <div className="grid-2">
         <Field label="Product name" error={touched ? err.name : ''}>
-          <input className="input" value={p.name} onChange={(e) => set('name', e.target.value)} placeholder="e.g. Retalo Steam X3" autoFocus />
+          <input className="input" value={p.name} onChange={(e) => set('name', e.target.value)} placeholder="e.g. Ritello Steam X3" autoFocus />
         </Field>
         <Field label="SKU" hint="Generated if left empty">
           <input className="input mono" value={p.sku} onChange={(e) => set('sku', e.target.value.toUpperCase())} placeholder="RT-I-SX3" />

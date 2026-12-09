@@ -33,7 +33,7 @@ export function OutcomeModal({ lead, stage, onClose }: { lead: Lead | null; stag
       note = `Purchased ${product.name} — sale ${r.sale.id}${note ? `. ${note}` : ''}`;
     }
     setStage(lead.id, stage, note);
-    toast(won ? `${lead.name} marked Deal Won${product ? ` — ${product.name} sold` : ' — purchased Retalo'}` : `${lead.name} marked Deal Lost`);
+    toast(won ? `${lead.name} marked Deal Won${product ? ` — ${product.name} sold` : ' — purchased Ritello'}` : `${lead.name} marked Deal Lost`);
     onClose();
   };
   return (
@@ -58,7 +58,7 @@ export function OutcomeModal({ lead, stage, onClose }: { lead: Lead | null; stag
         </>
       }
     >
-      <p className="muted">{won ? 'Deal Won means the referred person purchased Retalo. Choose what they bought to record the sale and take it out of stock.' : 'Record why this lead did not purchase, so the team can learn from it.'}</p>
+      <p className="muted">{won ? 'Deal Won means the referred person purchased Ritello. Choose what they bought to record the sale and take it out of stock.' : 'Record why this lead did not purchase, so the team can learn from it.'}</p>
       {won && (
         <div className="grid-2">
           <Field label="Product purchased" hint={product ? `${money(product.price, settings)} · ${product.stock} in stock` : 'No sale will be recorded.'}>
@@ -301,7 +301,7 @@ export default function LeadDrawer({ id, onClose }: { id: string | null; onClose
               className={`stage-step tone-${stageTone[s]} ${s === lead.stage ? 'on' : ''} ${!closed && i < stageIdx ? 'done' : ''}`}
               onClick={() => pickStage(s)}
               aria-pressed={s === lead.stage}
-              title={s === 'Deal Won' ? 'Deal Won — the referred person purchased Retalo' : `Move to ${s}`}
+              title={s === 'Deal Won' ? 'Deal Won — the referred person purchased Ritello' : `Move to ${s}`}
             >
               {s}
             </button>
@@ -315,7 +315,7 @@ export default function LeadDrawer({ id, onClose }: { id: string | null; onClose
         {!closed && (
           <div className="row gap-sm wrap">
             <Btn variant="light" size="sm" icon={<Trophy size={15} />} onClick={() => setOutcome('Deal Won')}>
-              Deal Won — purchased Retalo
+              Deal Won — purchased Ritello
             </Btn>
             <Btn variant="ghost" size="sm" icon={<ThumbsDown size={15} />} onClick={() => setOutcome('Deal Lost')}>
               Deal Lost

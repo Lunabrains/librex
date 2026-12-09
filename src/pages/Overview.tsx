@@ -110,7 +110,7 @@ export default function Overview() {
       <section className="hero">
         <div>
           <div className="eyebrow">
-            {greeting}, {me.name.split(' ')[0]} · Librex · Retalo
+            {greeting}, {me.name.split(' ')[0]} · Librex · Ritello
           </div>
           <h2>
             From the dinner table <em>to the repair bench.</em>
@@ -137,7 +137,7 @@ export default function Overview() {
               { label: 'New Lead', value: stage('New Lead'), hint: 'awaiting call', to: '/crm?stage=New+Lead' },
               { label: 'Contacted', value: stage('Contacted'), to: '/crm?stage=Contacted' },
               { label: 'Meeting', value: stage('Meeting'), hint: `${m.dinners} dinner${m.dinners === 1 ? '' : 's'}`, to: '/crm?stage=Meeting' },
-              { label: 'Deal Won', value: stage('Deal Won'), hint: 'bought Retalo', to: '/crm?stage=Deal+Won&view=table' },
+              { label: 'Deal Won', value: stage('Deal Won'), hint: 'bought Ritello', to: '/crm?stage=Deal+Won&view=table' },
               { label: 'Gifts due', value: m.giftsPending, hint: money(m.giftsPending * settings.giftValue, settings), to: '/referrals?gift=open' },
             ]}
           />
@@ -190,7 +190,7 @@ export default function Overview() {
       <div className="bento">
         <Card eyebrow="Sales pipeline" title="Leads by stage" className="b4">
           <BarList items={STAGES.map((s) => ({ label: s, value: stage(s), tone: stageTone[s], onClick: () => nav(`/crm?stage=${encodeURIComponent(s)}&view=table`) }))} />
-          <p className="small muted">Deal Won means the referred person purchased Retalo.</p>
+          <p className="small muted">Deal Won means the referred person purchased Ritello.</p>
         </Card>
 
         <Card eyebrow="Workshop" title="Work Orders by status" className="b4">

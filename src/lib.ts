@@ -176,7 +176,7 @@ export const stockTone = (p: { stock: number; reorderLevel: number }): Tone => (
 export const stockLabel = (p: { stock: number; reorderLevel: number }) => (p.stock <= 0 ? 'Out of stock' : p.stock <= p.reorderLevel ? 'Low stock' : 'In stock');
 
 /* ---------- work orders ---------- */
-/** "Retalo Pro S2" rather than "Retalo Retalo Pro S2" when the model already carries the brand. */
+/** "Ritello Pro S2" rather than "Ritello Ritello Pro S2" when the model already carries the brand. */
 export const equip = (w: Pick<WorkOrder, 'brand' | 'model'>) => (w.model.toLowerCase().startsWith(w.brand.toLowerCase()) ? w.model : `${w.brand} ${w.model}`.trim());
 export const estimateTotal = (wo: Pick<WorkOrder, 'estimate'>) => wo.estimate.reduce((a, l) => a + (Number(l.amount) || 0), 0);
 export function workMs(wo: WorkOrder, now = Date.now()) {
